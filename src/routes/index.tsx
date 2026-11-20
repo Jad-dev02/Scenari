@@ -25,6 +25,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { AuthDialog } from "@/components/scenari/auth-dialog";
 import { UpgradeDialog } from "@/components/scenari/upgrade-dialog";
 import { CodeView } from "@/components/scenari/code-view";
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
+import { useGroupRef, type Layout } from "react-resizable-panels";
 import { HistoryDrawer, type Conversion } from "@/components/scenari/history-drawer";
 import { convertAuthenticated, convertGuest, getAccountData } from "@/lib/conversions.functions";
 import {
@@ -76,7 +78,33 @@ function BrandMark() {
   );
 }
 
+const SPLIT_KEY = "scenari-split";
+
+function readSplit(): Layout | undefined {
+  try {
+    const value: unknown = JSON.parse(window.localStorage.getItem(SPLIT_KEY) ?? "null");
+    if (value && typeof value === "object") {
+      const { input, output } = value as Record<string, unknown>;
+      if (typeof input === "number" && typeof output === "number") return { input, output };
+    }
+  } catch {
+    // Ignore malformed saved layouts.
+  }
+  return undefined;
+}
+
 function Workspace() {
+  const splitRef = useGroupRef();
+  const [desktop, setDesktop] = useState(false);
+  const [savedSplit, setSavedSplit] = useState<Layout | undefined>(undefined);
+  useEffect(() => {
+    setSavedSplit(readSplit());
+    const query = window.matchMedia("(min-width: 641px)");
+    const update = () => setDesktop(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
   const [input, setInput] = useState(EXAMPLE_INPUT);
   const [format, setFormat] = useState<TargetFormat>("playwright");
   const [output, setOutput] = useState("");
@@ -386,7 +414,227 @@ function Workspace() {
           </Button>
         </nav>
       </header>
-      <main className="workspace">
+      {desktop ? (
+        <main className="workspace workspace-split">
+          <ResizablePanelGroup
+            orientation="horizontal"
+            groupRef={splitRef}
+            defaultLayout={savedSplit}
+            onLayoutChanged={(layout) =>
+              window.localStorage.setItem(SPLIT_KEY, JSON.stringify(layout))
+            }
+          >
+            <ResizablePanel id="input" defaultSize="50%" minSize="25%">
+        <section
+          className={`pane input-pane ${dragging ? "drag-active" : ""}`}
+          aria-label="Input"
+          onDragOver={(event) => {
+            event.preventDefault();
+            if (!loading) setDragging(true);
+          }}
+          onDragLeave={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget as Node | null))
+              setDragging(false);
+          }}
+          onDrop={(event) => {
+            event.preventDefault();
+            const file = event.dataTransfer.files[0];
+            if (file && !loading) void upload(file);
+            else setDragging(false);
+          }}
+        >
+          <div className="pane-header">
+            <span className="pane-label">
+              <FileText size={14} />
+              Input
+            </span>
+            <div className="format-switch" role="group" aria-label="Target format">
+              {TARGET_FORMATS.map((value) => (
+                <Button
+                  key={value}
+                  variant="ghost"
+                  aria-pressed={format === value}
+                  disabled={loading}
+                  onClick={() => setFormat(value)}
+                >
+                  {FORMAT_INFO[value].label}
+                  {FORMAT_INFO[value].sub && (
+                    <span className="text-muted-foreground">{FORMAT_INFO[value].sub}</span>
+                  )}
+                </Button>
+              ))}
+            </div>
+          </div>
+          <div className="editor-body">
+            <div className="line-gutter" aria-hidden="true">
+              <div className="input-line-numbers">
+                {input.split("\n").map((_, index) => (
+                  <div key={index}>{index + 1}</div>
+                ))}
+              </div>
+            </div>
+            <textarea
+              ref={editor}
+              className="input-editor"
+              aria-label="Acceptance criteria"
+              wrap="off"
+              value={input}
+              spellCheck={false}
+              disabled={loading}
+              placeholder="Acceptance criteria…"
+              onChange={(event) => {
+                setInput(event.target.value);
+                setLastConverted(false);
+              }}
+              onScroll={(event) => {
+                const gutter = event.currentTarget.previousElementSibling?.firstElementChild;
+                if (gutter instanceof HTMLElement)
+                  gutter.style.transform = `translateY(-${event.currentTarget.scrollTop}px)`;
+              }}
+              onKeyDown={(event) => {
+                if (event.key === "Tab") {
+                  event.preventDefault();
+                  const start = event.currentTarget.selectionStart;
+                  const end = event.currentTarget.selectionEnd;
+                  setInput(input.slice(0, start) + "    " + input.slice(end));
+                  requestAnimationFrame(() =>
+                    editor.current?.setSelectionRange(start + 4, start + 4),
+                  );
+                }
+              }}
+            />
+            {dragging && (
+              <div className="drop-overlay">
+                <span className="flex items-center gap-3">
+                  <Upload size={20} />
+                  Drop CSV
+                </span>
+              </div>
+            )}
+          </div>
+          <div className="editor-footer">
+            <div className="flex items-center gap-3">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-8 gap-2 px-0 text-[11px] text-muted-foreground"
+                disabled={loading}
+                onClick={() => fileInput.current?.click()}
+              >
+                <Upload size={13} />
+                Import CSV
+              </Button>
+              <span className="h-3 w-px bg-border" />
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-8 px-0 text-[11px] text-muted-foreground"
+                disabled={loading}
+                onClick={() => {
+                  setInput(EXAMPLE_INPUT);
+                  setFilename("acceptance-criteria.txt");
+                  setLastConverted(false);
+                }}
+              >
+                Example
+              </Button>
+            </div>
+            <Button
+              className="convert-button"
+              data-current={upToDate || undefined}
+              disabled={loading || identity.isPending}
+              onClick={() => void convert()}
+            >
+              {loading ? (
+                <>
+                  <Loader2 className="animate-spin" />
+                  Converting...
+                </>
+              ) : upToDate ? (
+                <>
+                  Up to date
+                  <Check size={14} />
+                </>
+              ) : (
+                <>
+                  Convert
+                  <ArrowRight size={14} />
+                </>
+              )}
+            </Button>
+          </div>
+        </section>
+            </ResizablePanel>
+            <ResizableHandle
+              className="pane-divider"
+              onDoubleClick={() => splitRef.current?.setLayout({ input: 50, output: 50 })}
+            />
+            <ResizablePanel id="output" defaultSize="50%" minSize="25%">
+        <section className="pane" aria-label="Output">
+          <div className="pane-header">
+            <span className="pane-label">
+              <FileCode2 size={14} />
+              {output ? filenameFor(outputFormat) : "Output"}
+            </span>
+            <div className="flex items-center gap-1">
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-7 w-7 text-muted-foreground"
+                title={copied ? "Copied" : "Copy code"}
+                aria-label="Copy code"
+                disabled={!output || loading}
+                onClick={() => void copy()}
+              >
+                {copied ? <Check size={14} /> : <Copy size={14} />}
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-7 w-7 text-muted-foreground"
+                title="Download file"
+                aria-label="Download file"
+                disabled={!output || loading}
+                onClick={download}
+              >
+                <Download size={15} />
+              </Button>
+            </div>
+          </div>
+          <div className="editor-body">
+            <CodeView code={output} format={outputFormat} loading={loading} />
+          </div>
+          <div className="editor-footer">
+            <span className="flex items-center gap-2 text-[11px] text-muted-foreground">
+              {loading ? (
+                <>
+                  <Loader2 size={12} className="animate-spin" />
+                  Converting
+                </>
+              ) : lastConverted ? (
+                <>
+                  <Check size={12} className="text-success" />
+                  Converted
+                </>
+              ) : (
+                <>
+                  <Braces size={13} />
+                  {FORMAT_INFO[format].short}
+                </>
+              )}
+            </span>
+            {output && (
+              <span className="font-mono text-[10px] text-subtle">
+                {output.split("\n").length} lines
+              </span>
+            )}
+          </div>
+        </section>
+            </ResizablePanel>
+          </ResizablePanelGroup>
+        </main>
+      ) : (
+        <main className="workspace">
         <section
           className={`pane input-pane ${dragging ? "drag-active" : ""}`}
           aria-label="Input"
@@ -586,7 +834,8 @@ function Workspace() {
             )}
           </div>
         </section>
-      </main>
+        </main>
+      )}
       <footer className="workspace-footer">
         <span className="flex items-center gap-2">
           <span className="status-dot" />

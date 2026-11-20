@@ -261,6 +261,29 @@ button {
   overflow: hidden;
   background: var(--card);
 }
+.workspace-split {
+  display: flex;
+}
+.workspace-split .pane {
+  height: 100%;
+}
+.workspace-split .input-pane {
+  border-right: 0;
+}
+.pane-divider {
+  width: 1px;
+  background: var(--border);
+  cursor: col-resize;
+  transition: background-color 150ms ease;
+}
+.pane-divider::after {
+  width: 9px;
+}
+.pane-divider:hover,
+.pane-divider[data-separator="active"],
+.pane-divider[data-separator="hover"] {
+  background: var(--muted-foreground);
+}
 .pane {
   min-width: 0;
   min-height: 0;
@@ -627,4 +650,18 @@ button {
     animation: none !important;
     transition: none !important;
   }
+}
+.workspace-split .pane-header {
+  gap: 12px;
+}
+.workspace-split .format-switch {
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.workspace-split .format-switch::-webkit-scrollbar {
+  display: none;
+}
+.workspace-split .format-switch button {
+  flex-shrink: 0;
 }
