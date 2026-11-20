@@ -4,6 +4,8 @@ import { Loader2, LogOut } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { useServerFn } from "@tanstack/react-start";
+import { createPortal } from "@/lib/billing.functions";
 import { supabase } from "@/integrations/supabase/client";
 import type { User } from "@supabase/supabase-js";
 
@@ -12,11 +14,13 @@ export function AuthDialog({
   onOpenChange,
   user,
   used,
+  pro = false,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   user: User | null;
   used: number;
+  pro?: boolean;
 }) {
   const [mode, setMode] = useState<"signin" | "signup" | "forgot">("signin");
   const [email, setEmail] = useState("");
@@ -24,6 +28,13 @@ export function AuthDialog({
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
   const queryClient = useQueryClient();
+  const portal = useServerFn(createPortal);
+
+  async function openBilling() {
+    const result = await portal();
+    if (result.url) window.location.href = result.url;
+    else toast.error("error" in result ? result.error : "Billing could not open.");
+  }
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -82,9 +93,20 @@ export function AuthDialog({
           <div className="flex flex-col gap-6 pt-2">
             <span className="break-all text-sm">{user.email}</span>
             <div className="flex justify-between border-y border-border py-4 text-xs">
-              <span className="text-muted-foreground">Free plan</span>
-              <span>{used} / 5 this month</span>
+              <span className="text-muted-foreground">{pro ? "Pro plan" : "Free plan"}</span>
+              <span>{pro ? "Unlimited" : `${used} / 5 this month`}</span>
             </div>
+            {pro && (
+              <Button
+                type="button"
+                variant="link"
+                size="sm"
+                className="-mt-3 self-start px-0 text-xs text-muted-foreground"
+                onClick={openBilling}
+              >
+                Manage Billing
+              </Button>
+            )}
             <Button
               variant="outline"
               onClick={async () => {

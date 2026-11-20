@@ -77,6 +77,7 @@ export type Database = {
           email: string
           id: string
           plan_tier: string
+          stripe_customer_id: string | null
           usage_month: string
         }
         Insert: {
@@ -85,6 +86,7 @@ export type Database = {
           email?: string
           id: string
           plan_tier?: string
+          stripe_customer_id?: string | null
           usage_month?: string
         }
         Update: {
@@ -93,6 +95,7 @@ export type Database = {
           email?: string
           id?: string
           plan_tier?: string
+          stripe_customer_id?: string | null
           usage_month?: string
         }
         Relationships: []

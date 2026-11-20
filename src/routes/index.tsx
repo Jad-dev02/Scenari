@@ -23,6 +23,7 @@ import { Button } from "@/components/ui/button";
 import { Toaster } from "@/components/ui/sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { AuthDialog } from "@/components/scenari/auth-dialog";
+import { UpgradeDialog } from "@/components/scenari/upgrade-dialog";
 import { CodeView } from "@/components/scenari/code-view";
 import { HistoryDrawer, type Conversion } from "@/components/scenari/history-drawer";
 import { convertAuthenticated, convertGuest, getAccountData } from "@/lib/conversions.functions";
@@ -81,6 +82,7 @@ function Workspace() {
   const [loading, setLoading] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [authOpen, setAuthOpen] = useState(false);
+  const [upgradeOpen, setUpgradeOpen] = useState(false);
   const [guestHistory, setGuestHistory] = useState<Conversion[]>([]);
   const [guestUsed, setGuestUsed] = useState(0);
   const [light, setLight] = useState(false);
@@ -111,7 +113,8 @@ function Workspace() {
     staleTime: 30_000,
   });
   const used = user ? (account.data?.used ?? 0) : guestUsed;
-  const remaining = remainingConversions(used, Boolean(user));
+  const isPro = account.data?.plan === "pro";
+  const remaining = isPro ? Infinity : remainingConversions(used, Boolean(user));
   const history: Conversion[] = user
     ? (account.data?.history ?? []).flatMap((row) =>
         row.target_format === "playwright" || row.target_format === "gherkin"
@@ -169,7 +172,7 @@ function Workspace() {
       return;
     }
     if (user && remaining === 0) {
-      toast("You’ve used your 5 conversions this month.");
+      setUpgradeOpen(true);
       return;
     }
     const submittedInput = input;
@@ -185,7 +188,8 @@ function Workspace() {
         if (result.limit === "guest") {
           setGuestUsed(3);
           setAuthOpen(true);
-        } else toast.error(result.error);
+        } else if (result.limit === "monthly") setUpgradeOpen(true);
+        else toast.error(result.error);
         return;
       }
       setOutput(result.code);
@@ -317,6 +321,16 @@ function Workspace() {
             <span className="hidden sm:inline">History</span>
           </Button>
           <span className="mx-1 h-4 w-px bg-border" />
+          {!isPro && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-7 px-2 text-[11px] text-muted-foreground"
+              onClick={() => setUpgradeOpen(true)}
+            >
+              Pro
+            </Button>
+          )}
           <Button
             variant="ghost"
             size="icon"
@@ -550,7 +564,7 @@ function Workspace() {
           {loading ? "Converting" : "Ready"}
         </span>
         <span>
-          {user ? `${remaining} / 5 conversions this month` : `${remaining} / 3 guest conversions`}
+          {isPro ? "Unlimited conversions" : user ? `${remaining} / 5 conversions this month` : `${remaining} / 3 guest conversions`}
         </span>
       </footer>
       <input
@@ -572,7 +586,19 @@ function Workspace() {
         loading={Boolean(user) && account.isPending}
         onSelect={restore}
       />
-      <AuthDialog open={authOpen} onOpenChange={setAuthOpen} user={user} used={used} />
+      <AuthDialog
+        open={authOpen}
+        onOpenChange={setAuthOpen}
+        user={user}
+        used={used}
+        pro={isPro}
+      />
+      <UpgradeDialog
+        open={upgradeOpen}
+        onOpenChange={setUpgradeOpen}
+        signedIn={Boolean(user)}
+        onSignIn={() => setAuthOpen(true)}
+      />
       <Toaster position="bottom-right" theme={light ? "light" : "dark"} />
     </div>
   );
