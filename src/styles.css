@@ -614,6 +614,7 @@ button {
   .code-view,
   .input-editor {
     font-size: 11px;
+    line-height: 24px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
