@@ -105,7 +105,7 @@ export function AuthDialog({
                 className="-mt-3 self-start px-0 text-xs text-muted-foreground"
                 onClick={openBilling}
               >
-                Manage Billing
+                Manage Subscription
               </Button>
             )}
             <Button
