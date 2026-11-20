@@ -1,37 +1,45 @@
-import { describe, expect, it } from 'vitest';
-import { currentMonthlyUsage, filenameFor, parseCsv, remainingConversions, validateInput } from './scenari';
+import { describe, expect, it } from "vitest";
+import {
+  currentMonthlyUsage,
+  filenameFor,
+  parseCsv,
+  remainingConversions,
+  validateInput,
+} from "./scenari";
 
-describe('Scenari conversion rules', () => {
-  it('allows three guest conversions and blocks the fourth', () => {
+describe("Scenari conversion rules", () => {
+  it("allows three guest conversions and blocks the fourth", () => {
     expect(remainingConversions(0, false)).toBe(3);
     expect(remainingConversions(2, false)).toBe(1);
     expect(remainingConversions(3, false)).toBe(0);
   });
-  it('allows five free account conversions per month', () => {
+  it("allows five free account conversions per month", () => {
     expect(remainingConversions(0, true)).toBe(5);
     expect(remainingConversions(4, true)).toBe(1);
     expect(remainingConversions(5, true)).toBe(0);
   });
-  it('resets displayed account usage at the UTC month boundary', () => {
-    expect(currentMonthlyUsage(5, '2026-11-01', new Date('2026-12-01T00:00:00Z'))).toBe(0);
-    expect(currentMonthlyUsage(5, '2026-11-01', new Date('2026-11-30T23:59:59Z'))).toBe(5);
+  it("resets displayed account usage at the UTC month boundary", () => {
+    expect(currentMonthlyUsage(5, "2026-11-01", new Date("2026-12-01T00:00:00Z"))).toBe(0);
+    expect(currentMonthlyUsage(5, "2026-11-01", new Date("2026-11-30T23:59:59Z"))).toBe(5);
   });
-  it('rejects empty and whitespace-only input', () => {
-    expect(validateInput('')).not.toBeNull();
-    expect(validateInput(' \n\t')).not.toBeNull();
+  it("rejects empty and whitespace-only input", () => {
+    expect(validateInput("")).not.toBeNull();
+    expect(validateInput(" \n\t")).not.toBeNull();
   });
-  it('accepts exactly 15000 characters and rejects 15001', () => {
-    expect(validateInput('a'.repeat(15000))).toBeNull();
-    expect(validateInput('a'.repeat(15001))).not.toBeNull();
+  it("accepts exactly 15000 characters and rejects 15001", () => {
+    expect(validateInput("a".repeat(15000))).toBeNull();
+    expect(validateInput("a".repeat(15001))).not.toBeNull();
   });
-  it('parses CSV matrices including quoted commas and multiline cells', () => {
-    expect(parseCsv('Scenario,Expected\n"Sign in, valid","Workspace\nopens"')).toBe('Test case 1\nScenario: Sign in, valid\nExpected: Workspace\nopens');
+  it("parses CSV matrices including quoted commas and multiline cells", () => {
+    expect(parseCsv('Scenario,Expected\n"Sign in, valid","Workspace\nopens"')).toBe(
+      "Test case 1\nScenario: Sign in, valid\nExpected: Workspace\nopens",
+    );
   });
-  it('rejects mismatched CSV rows', () => {
-    expect(() => parseCsv('Scenario,Expected\nOnly one')).toThrow();
+  it("rejects mismatched CSV rows", () => {
+    expect(() => parseCsv("Scenario,Expected\nOnly one")).toThrow();
   });
-  it('downloads the requested scaffold format', () => {
-    expect(filenameFor('playwright')).toBe('test_scenarios.py');
-    expect(filenameFor('gherkin')).toBe('scenarios.feature');
+  it("downloads the requested scaffold format", () => {
+    expect(filenameFor("playwright")).toBe("test_scenarios.py");
+    expect(filenameFor("gherkin")).toBe("scenarios.feature");
   });
 });

@@ -1,13 +1,13 @@
-import Papa from 'papaparse';
+import Papa from "papaparse";
 
-export type TargetFormat = 'playwright' | 'gherkin';
+export type TargetFormat = "playwright" | "gherkin";
 export const MAX_INPUT_LENGTH = 15_000;
 export const GUEST_LIMIT = 3;
 export const FREE_MONTHLY_LIMIT = 5;
 
 export function validateInput(input: string): string | null {
-  if (!input.trim()) return 'Add acceptance criteria to convert.';
-  if (input.length > MAX_INPUT_LENGTH) return 'Keep your input under 15,001 characters.';
+  if (!input.trim()) return "Add acceptance criteria to convert.";
+  if (input.length > MAX_INPUT_LENGTH) return "Keep your input under 15,001 characters.";
   return null;
 }
 
@@ -20,17 +20,25 @@ export function currentMonthlyUsage(used: number, month: string, now = new Date(
 }
 
 export function parseCsv(text: string): string {
-  const result = Papa.parse<string[]>(text, { skipEmptyLines: 'greedy' });
-  if (result.errors.length) throw new Error('This CSV could not be read. Check its rows and quotes.');
-  if (result.data.length < 2) throw new Error('The CSV needs a header and at least one test row.');
+  const result = Papa.parse<string[]>(text, { skipEmptyLines: "greedy" });
+  if (result.errors.length)
+    throw new Error("This CSV could not be read. Check its rows and quotes.");
+  if (result.data.length < 2) throw new Error("The CSV needs a header and at least one test row.");
   const headers = result.data[0];
-  if (!headers) throw new Error('The CSV is empty.');
-  if (result.data.some(row => row.length !== headers.length)) throw new Error('Each CSV row must match the header columns.');
-  return result.data.slice(1).map((row, index) => `Test case ${index + 1}\n${headers.map((header, column) => `${header.trim() || `Column ${column + 1}`}: ${row[column] ?? ''}`).join('\n')}`).join('\n\n');
+  if (!headers) throw new Error("The CSV is empty.");
+  if (result.data.some((row) => row.length !== headers.length))
+    throw new Error("Each CSV row must match the header columns.");
+  return result.data
+    .slice(1)
+    .map(
+      (row, index) =>
+        `Test case ${index + 1}\n${headers.map((header, column) => `${header.trim() || `Column ${column + 1}`}: ${row[column] ?? ""}`).join("\n")}`,
+    )
+    .join("\n\n");
 }
 
 export function filenameFor(format: TargetFormat): string {
-  return format === 'playwright' ? 'test_scenarios.py' : 'scenarios.feature';
+  return format === "playwright" ? "test_scenarios.py" : "scenarios.feature";
 }
 
 export const EXAMPLE_INPUT = `User authentication
