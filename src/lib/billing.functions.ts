@@ -48,21 +48,38 @@ export const createCheckout = createServerFn({ method: "POST" })
     }
   });
 
+const NO_SUBSCRIPTION_MESSAGE = "No active live Stripe subscription found for this account.";
+
 export const createPortal = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(originInput)
   .handler(async ({ context, data }) => {
     const { getStripe } = await import("@/lib/stripe.server");
-    const email = typeof context.claims["email"] === "string" ? context.claims["email"] : undefined;
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     try {
-      const customer = await customerFor(context.userId, email);
+      const { data: profile } = await supabaseAdmin
+        .from("profiles")
+        .select("stripe_customer_id")
+        .eq("id", context.userId)
+        .single();
+      const customerId = profile?.stripe_customer_id;
+      if (!customerId) return { url: null, status: 404, error: NO_SUBSCRIPTION_MESSAGE };
+      // A stored customer from test mode does not exist in live mode; retrieving it throws.
+      const customer = await getStripe().customers.retrieve(customerId);
+      if (customer.deleted) return { url: null, status: 404, error: NO_SUBSCRIPTION_MESSAGE };
       const session = await getStripe().billingPortal.sessions.create({
-        customer,
+        customer: customerId,
         return_url: `${safeOrigin(data.origin, CUSTOM_DOMAINS)}/`,
       });
       return { url: session.url };
     } catch (error) {
       console.error("[customer-portal]", error);
-      return { url: null, error: "Billing could not open. Try again." };
+      const message = error instanceof Error ? error.message : "Billing could not open. Try again.";
+      const missing = /no such customer/i.test(message);
+      return {
+        url: null,
+        status: missing ? 404 : 500,
+        error: missing ? NO_SUBSCRIPTION_MESSAGE : message,
+      };
     }
   });
