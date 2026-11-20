@@ -7,6 +7,7 @@ import { TARGET_FORMATS, currentMonthlyUsage, validateInput } from "@/lib/scenar
 const conversionInput = z.object({
   input: z.string().max(15_000),
   format: z.enum(TARGET_FORMATS),
+  includeEdgeCases: z.boolean().optional(),
 });
 type ConversionInput = z.infer<typeof conversionInput>;
 import type { ConvertEvent } from "@/lib/generate-tests.server";
@@ -70,7 +71,7 @@ export const convertAuthenticated = createServerFn({ method: "POST" })
     });
     if (reservation.error || !reservation.data) return quotaError(reservation.error?.message ?? "");
     const { streamAndSave } = await import("@/lib/generate-tests.server");
-    return streamAndSave(reservation.data, data.input, data.format);
+    return streamAndSave(reservation.data, data.input, data.format, undefined, data.includeEdgeCases ?? false);
   });
 
 export const convertGuest = createServerFn({ method: "POST" })
@@ -105,5 +106,5 @@ export const convertGuest = createServerFn({ method: "POST" })
     });
     if (reservation.error || !reservation.data) return quotaError(reservation.error?.message ?? "");
     const { streamAndSave } = await import("@/lib/generate-tests.server");
-    return streamAndSave(reservation.data, data.input, data.format, fingerprint);
+    return streamAndSave(reservation.data, data.input, data.format, fingerprint, data.includeEdgeCases ?? false);
   });

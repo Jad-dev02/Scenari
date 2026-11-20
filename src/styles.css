@@ -908,3 +908,19 @@ button {
     padding-inline: 6px;
   }
 }
+
+.edge-toggle {
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 100px;
+  transition: color 150ms, border-color 150ms, background-color 150ms;
+}
+.edge-toggle .edge-icon { opacity: 0.7; }
+.edge-toggle:hover:not(:disabled) { border-color: color-mix(in oklch, var(--accent-indigo) 40%, var(--border)); }
+.edge-toggle[aria-pressed="true"] {
+  color: color-mix(in oklch, var(--accent-violet) 70%, var(--foreground));
+  border-color: color-mix(in oklch, var(--accent-indigo) 55%, transparent);
+  background: color-mix(in oklch, var(--accent-indigo) 13%, transparent);
+}
+.edge-toggle[aria-pressed="true"] .edge-icon { opacity: 1; color: var(--accent-violet); }

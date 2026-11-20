@@ -16,6 +16,7 @@ import {
   Loader2,
   Moon,
   Plus,
+  ShieldAlert,
   Sparkles,
   Sun,
   Upload,
@@ -127,7 +128,9 @@ function Workspace() {
   const converting = useRef(false);
   // In-memory output cache keyed by trimmed input and target format.
   const cache = useRef(new Map<string, string>());
-  const cacheKey = (text: string, target: TargetFormat) => `${target}\u0000${text.trim()}`;
+  const [edgeCases, setEdgeCases] = useState(false);
+  const cacheKey = (text: string, target: TargetFormat, edges: boolean = edgeCases) =>
+    `${target}\u0000${edges ? 1 : 0}\u0000${text.trim()}`;
   const upToDate = !loading && cache.current.has(cacheKey(input, format));
   const queryClient = useQueryClient();
   const convertUser = useServerFn(convertAuthenticated);
@@ -221,12 +224,13 @@ function Workspace() {
     }
     const submittedInput = input;
     const submittedFormat = format;
+    const submittedEdges = edgeCases;
     converting.current = true;
     setLoading(true);
     setLastConverted(false);
     try {
       const stream = await (user ? convertUser : convertTrial)({
-        data: { input: submittedInput, format: submittedFormat },
+        data: { input: submittedInput, format: submittedFormat, includeEdgeCases: submittedEdges },
       });
       let result: { id: string; code: string; createdAt: string } | null = null;
       let streamed = "";
@@ -247,7 +251,7 @@ function Workspace() {
         }
       }
       if (!result) throw new Error("INCOMPLETE");
-      cache.current.set(cacheKey(submittedInput, submittedFormat), result.code);
+      cache.current.set(cacheKey(submittedInput, submittedFormat, submittedEdges), result.code);
       setOutput(result.code);
       setLastConverted(true);
       if (user) await queryClient.invalidateQueries({ queryKey: ["account", user.id] });
@@ -565,6 +569,18 @@ function Workspace() {
                 <Sparkles size={13} className="tool-icon" />
                 Example
               </Button>
+              <span className="h-3 w-px bg-border" />
+              <Button
+                variant="ghost"
+                size="sm"
+                className="edge-toggle gap-1.5 text-[11px] text-muted-foreground"
+                aria-pressed={edgeCases}
+                disabled={loading}
+                onClick={() => setEdgeCases((on) => !on)}
+              >
+                {edgeCases ? <Check size={12} className="edge-icon" /> : <ShieldAlert size={12} className="edge-icon" />}
+                + Edge cases
+              </Button>
             </div>
             <Button
               className="convert-button"
@@ -779,6 +795,18 @@ function Workspace() {
               >
                 <Sparkles size={13} className="tool-icon" />
                 Example
+              </Button>
+              <span className="h-3 w-px bg-border" />
+              <Button
+                variant="ghost"
+                size="sm"
+                className="edge-toggle gap-1.5 text-[11px] text-muted-foreground"
+                aria-pressed={edgeCases}
+                disabled={loading}
+                onClick={() => setEdgeCases((on) => !on)}
+              >
+                {edgeCases ? <Check size={12} className="edge-icon" /> : <ShieldAlert size={12} className="edge-icon" />}
+                + Edge cases
               </Button>
             </div>
             <Button
