@@ -589,7 +589,7 @@ function Workspace() {
               <Button
                 variant="ghost"
                 size="sm"
-                className="edge-toggle gap-1.5 text-[11px] text-muted-foreground"
+                className="edge-toggle gap-1.5 text-[11px]"
                 aria-pressed={edgeCases}
                 disabled={loading}
                 onClick={() => setEdgeCases((on) => !on)}
@@ -827,7 +827,7 @@ function Workspace() {
               <Button
                 variant="ghost"
                 size="sm"
-                className="edge-toggle gap-1.5 text-[11px] text-muted-foreground"
+                className="edge-toggle gap-1.5 text-[11px]"
                 aria-pressed={edgeCases}
                 disabled={loading}
                 onClick={() => setEdgeCases((on) => !on)}

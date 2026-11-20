@@ -203,6 +203,7 @@
   --accent-emerald: oklch(0.7 0.16 162);
   --accent-teal: oklch(0.71 0.13 182);
   --accent-amber: oklch(0.78 0.16 72);
+  --edge-ink: oklch(0.9 0.075 85);
   --gradient-brand: linear-gradient(135deg, var(--accent-indigo), var(--accent-violet));
   --brand-foreground: oklch(0.99 0 0);
 }
@@ -228,6 +229,7 @@
   --accent-emerald: oklch(0.53 0.14 162);
   --accent-teal: oklch(0.55 0.11 182);
   --accent-amber: oklch(0.62 0.15 72);
+  --edge-ink: oklch(0.46 0.12 65);
   --gradient-brand: linear-gradient(135deg, var(--accent-indigo), var(--accent-violet));
   --brand-foreground: oklch(0.99 0 0);
 }
@@ -910,20 +912,57 @@ button {
 }
 
 .edge-toggle {
+  --edge-accent: var(--accent-amber);
+  --edge-active: var(--accent-indigo);
+  --edge-active-soft: var(--accent-violet);
   height: 26px;
   padding: 0 10px;
-  border: 1px solid var(--border);
+  border: 1px solid color-mix(in oklch, var(--edge-accent) 55%, transparent);
   border-radius: 100px;
-  transition: color 150ms, border-color 150ms, background-color 150ms;
+  background: color-mix(in oklch, var(--edge-accent) 12%, transparent);
+  color: var(--edge-ink);
+  transition: color 150ms, border-color 150ms, background-color 150ms, box-shadow 150ms;
 }
-.edge-toggle .edge-icon { opacity: 0.7; }
-.edge-toggle:hover:not(:disabled) { border-color: color-mix(in oklch, var(--accent-indigo) 40%, var(--border)); }
+.edge-toggle .edge-icon {
+  color: var(--edge-accent);
+  opacity: 1;
+}
+.edge-toggle:hover:not(:disabled):not([aria-pressed="true"]) {
+  border-color: color-mix(in oklch, var(--edge-accent) 70%, transparent);
+  background: color-mix(in oklch, var(--edge-accent) 15%, transparent);
+  box-shadow: 0 0 10px color-mix(in oklch, var(--edge-accent) 24%, transparent);
+  color: color-mix(in oklch, var(--edge-accent) 70%, var(--foreground));
+}
 .edge-toggle[aria-pressed="true"] {
-  color: color-mix(in oklch, var(--accent-violet) 70%, var(--foreground));
-  border-color: color-mix(in oklch, var(--accent-indigo) 55%, transparent);
-  background: color-mix(in oklch, var(--accent-indigo) 13%, transparent);
+  border-color: color-mix(in oklch, var(--edge-active) 70%, transparent);
+  background: linear-gradient(
+    135deg,
+    color-mix(in oklch, var(--edge-active) 30%, transparent),
+    color-mix(in oklch, var(--edge-active-soft) 24%, transparent)
+  );
+  box-shadow:
+    inset 0 0 0 1px color-mix(in oklch, var(--edge-active) 34%, transparent),
+    0 0 12px color-mix(in oklch, var(--edge-active) 30%, transparent);
+  color: var(--foreground);
 }
-.edge-toggle[aria-pressed="true"] .edge-icon { opacity: 1; color: var(--accent-violet); }
+.edge-toggle[aria-pressed="true"]:hover:not(:disabled) {
+  border-color: color-mix(in oklch, var(--edge-active) 90%, transparent);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in oklch, var(--edge-active) 48%, transparent),
+    0 0 16px color-mix(in oklch, var(--edge-active) 42%, transparent);
+}
+.edge-toggle[aria-pressed="true"] .edge-icon {
+  color: color-mix(in oklch, var(--edge-active-soft) 45%, var(--foreground));
+}
+.edge-toggle[aria-pressed="true"]::after {
+  content: "";
+  width: 5px;
+  height: 5px;
+  margin-left: 1px;
+  border-radius: 100px;
+  background: var(--edge-accent);
+  box-shadow: 0 0 6px color-mix(in oklch, var(--edge-accent) 70%, transparent);
+}
 
 .page-context { flex-shrink: 0; border-top: 1px solid var(--border); }
 .page-context-bar {
