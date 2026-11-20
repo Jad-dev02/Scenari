@@ -392,9 +392,11 @@ function Workspace() {
           </div>
           <div className="editor-body">
             <div className="line-gutter" aria-hidden="true">
-              {input.split("\n").map((_, index) => (
-                <div key={index}>{index + 1}</div>
-              ))}
+              <div className="input-line-numbers">
+                {input.split("\n").map((_, index) => (
+                  <div key={index}>{index + 1}</div>
+                ))}
+              </div>
             </div>
             <textarea
               ref={editor}
@@ -410,7 +412,7 @@ function Workspace() {
                 setLastConverted(false);
               }}
               onScroll={(event) => {
-                const gutter = event.currentTarget.previousElementSibling;
+                const gutter = event.currentTarget.previousElementSibling?.firstElementChild;
                 if (gutter instanceof HTMLElement)
                   gutter.style.transform = `translateY(-${event.currentTarget.scrollTop}px)`;
               }}

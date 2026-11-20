@@ -189,6 +189,8 @@
   --code-function: oklch(0.82 0.083 80);
   --success: oklch(0.76 0.15 155);
   --overlay: oklch(0.1 0 0 / 75%);
+  --scrollbar-thumb: oklch(0.235 0.008 286);
+  --scrollbar-thumb-hover: oklch(0.305 0.011 286);
 }
 :root[data-theme="light"] {
   --background: oklch(0.987 0.001 286);
@@ -204,6 +206,8 @@
   --code-string: oklch(0.47 0.12 153);
   --code-function: oklch(0.49 0.1 80);
   --success: oklch(0.48 0.14 155);
+  --scrollbar-thumb: oklch(0.86 0.006 286);
+  --scrollbar-thumb-hover: oklch(0.7 0.011 286);
 }
 body {
   margin: 0;
@@ -219,7 +223,8 @@ button {
 }
 .app-shell {
   height: 100dvh;
-  min-height: 650px;
+  min-height: 0;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
 }
@@ -247,6 +252,7 @@ button {
 .workspace {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   margin: 40px 48px 0;
   flex: 1;
   min-height: 0;
@@ -257,6 +263,8 @@ button {
 }
 .pane {
   min-width: 0;
+  min-height: 0;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
 }
@@ -308,13 +316,17 @@ button {
   flex: 1;
   display: flex;
   min-height: 0;
-  overflow: auto;
+  overflow: hidden;
 }
 .input-editor {
   display: block;
   width: 100%;
   min-width: 0;
-  min-height: 100%;
+  min-height: 0;
+  height: 100%;
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: auto;
   resize: none;
   background: transparent;
   color: var(--foreground);
@@ -336,8 +348,17 @@ button {
   text-align: right;
   user-select: none;
 }
+.input-pane .line-gutter {
+  min-height: 0;
+  overflow: hidden;
+  padding-top: 0;
+}
+.input-line-numbers {
+  padding-top: 26px;
+}
 .editor-footer {
   height: 69px;
+  flex-shrink: 0;
   border-top: 1px solid var(--border);
   display: flex;
   align-items: center;
@@ -376,6 +397,7 @@ button {
 }
 .code-view {
   margin: 0;
+  flex-shrink: 0;
   padding: 26px 26px 26px 18px;
   font: 12px/2 var(--font-mono);
   white-space: pre;
@@ -383,14 +405,59 @@ button {
   tab-size: 4;
 }
 .code-scroll {
-  display: flex;
   width: 100%;
-  overflow: auto;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: auto;
+}
+.code-content {
+  display: flex;
+  width: max-content;
+  min-width: 100%;
+  min-height: 100%;
 }
 .code-scroll .line-gutter {
   position: sticky;
   left: 0;
+  z-index: 1;
   background: var(--card);
+}
+.input-editor,
+.code-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+.input-editor:hover,
+.code-scroll:hover {
+  scrollbar-color: var(--scrollbar-thumb-hover) transparent;
+}
+@supports selector(::-webkit-scrollbar) {
+  .input-editor,
+  .code-scroll {
+    scrollbar-width: auto;
+  }
+  .input-editor::-webkit-scrollbar,
+  .code-scroll::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  .input-editor::-webkit-scrollbar-track,
+  .code-scroll::-webkit-scrollbar-track,
+  .input-editor::-webkit-scrollbar-corner,
+  .code-scroll::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+  .input-editor::-webkit-scrollbar-thumb,
+  .code-scroll::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 3px;
+  }
+  .input-editor:hover::-webkit-scrollbar-thumb,
+  .code-scroll:hover::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb-hover);
+  }
 }
 .token.comment {
   color: var(--subtle);
@@ -413,6 +480,7 @@ button {
 }
 .workspace-footer {
   height: 56px;
+  flex-shrink: 0;
   padding: 0 49px;
   display: flex;
   align-items: center;
@@ -516,28 +584,17 @@ button {
   }
 }
 @media (max-width: 640px) {
-  .app-shell {
-    height: auto;
-    min-height: 100dvh;
-  }
   .app-bar {
     padding: 0 16px;
   }
   .workspace {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: repeat(2, minmax(0, 1fr));
     margin: 20px 12px 0;
-    flex: none;
   }
   .input-pane {
     border-right: 0;
     border-bottom: 1px solid var(--border);
-  }
-  .editor-body {
-    min-height: 300px;
-    max-height: 500px;
-  }
-  .input-editor {
-    min-height: 300px;
   }
   .pane-header {
     padding: 0 16px;

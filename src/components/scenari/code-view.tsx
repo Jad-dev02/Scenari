@@ -36,14 +36,16 @@ export function CodeView({
     );
   return (
     <div className="code-scroll" aria-busy={loading}>
-      <div className="line-gutter" aria-hidden="true">
-        {code.split("\n").map((_, i) => (
-          <div key={i}>{i + 1}</div>
-        ))}
+      <div className="code-content">
+        <div className="line-gutter" aria-hidden="true">
+          {code.split("\n").map((_, i) => (
+            <div key={i}>{i + 1}</div>
+          ))}
+        </div>
+        <pre className="code-view">
+          <code data-testid="generated-code" dangerouslySetInnerHTML={{ __html: highlighted }} />
+        </pre>
       </div>
-      <pre className="code-view">
-        <code data-testid="generated-code" dangerouslySetInnerHTML={{ __html: highlighted }} />
-      </pre>
     </div>
   );
 }

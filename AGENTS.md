@@ -39,3 +39,4 @@ use the editor.
 - Keep guest UI history in session state, with server-enforced guest reservations; authenticated history is owner-scoped in Cloud.
 - Validate Python and Gherkin with pure JavaScript parsers before saving or exporting; the production Worker cannot run a Python subprocess.
 - Keep UI identity transitions subscribed only at the root and query identity with getUser; ordinary token refreshes must not invalidate private data.
+- Keep workspace height bounded by the viewport with nonshrinking action bars; each editor owns its scrolling and output numbers share the code scroll surface to prevent drift.
