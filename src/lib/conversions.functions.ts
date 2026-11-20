@@ -9,16 +9,27 @@ const conversionInput = z.object({
   format: z.enum(["playwright", "gherkin"]),
 });
 type ConversionInput = z.infer<typeof conversionInput>;
-type ConversionResult =
-  | { ok: true; id: string; code: string; createdAt: string }
-  | { ok: false; error: string; limit?: "guest" | "monthly" };
+import type { ConvertEvent } from "@/lib/generate-tests.server";
 
-function quotaError(message: string): ConversionResult {
+function single(event: ConvertEvent): ReadableStream<ConvertEvent> {
+  return new ReadableStream({
+    start(controller) {
+      controller.enqueue(event);
+      controller.close();
+    },
+  });
+}
+
+function quotaError(message: string): ReadableStream<ConvertEvent> {
   if (message.includes("GUEST_LIMIT"))
-    return { ok: false, error: "Sign in to continue converting.", limit: "guest" };
+    return single({ type: "error", error: "Sign in to continue converting.", limit: "guest" });
   if (message.includes("MONTHLY_LIMIT"))
-    return { ok: false, error: "You’ve used your 5 conversions this month.", limit: "monthly" };
-  return { ok: false, error: "Could not start this conversion. Try again." };
+    return single({
+      type: "error",
+      error: "You’ve used your 5 conversions this month.",
+      limit: "monthly",
+    });
+  return single({ type: "error", error: "Could not start this conversion. Try again." });
 }
 
 export const getAccountData = createServerFn({ method: "POST" })
@@ -49,24 +60,24 @@ export const getAccountData = createServerFn({ method: "POST" })
 export const convertAuthenticated = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: ConversionInput) => conversionInput.parse(input))
-  .handler(async ({ data, context }): Promise<ConversionResult> => {
+  .handler(async ({ data, context }): Promise<ReadableStream<ConvertEvent>> => {
     const invalid = validateInput(data.input);
-    if (invalid) return { ok: false, error: invalid };
+    if (invalid) return single({ type: "error", error: invalid });
     // The user-scoped database function authorizes and locks their quota before AI work.
     const reservation = await context.supabase.rpc("reserve_conversion", {
       p_input: data.input,
       p_format: data.format,
     });
     if (reservation.error || !reservation.data) return quotaError(reservation.error?.message ?? "");
-    const { generateAndSave } = await import("@/lib/generate-tests.server");
-    return generateAndSave(reservation.data, data.input, data.format);
+    const { streamAndSave } = await import("@/lib/generate-tests.server");
+    return streamAndSave(reservation.data, data.input, data.format);
   });
 
 export const convertGuest = createServerFn({ method: "POST" })
   .inputValidator((input: ConversionInput) => conversionInput.parse(input))
-  .handler(async ({ data }): Promise<ConversionResult> => {
+  .handler(async ({ data }): Promise<ReadableStream<ConvertEvent>> => {
     const invalid = validateInput(data.input);
-    if (invalid) return { ok: false, error: invalid };
+    if (invalid) return single({ type: "error", error: invalid });
     let guestId = getCookie("scenari_guest");
     if (!guestId || !/^[a-f0-9-]{36}$/.test(guestId)) {
       guestId = crypto.randomUUID();
@@ -93,6 +104,6 @@ export const convertGuest = createServerFn({ method: "POST" })
       p_format: data.format,
     });
     if (reservation.error || !reservation.data) return quotaError(reservation.error?.message ?? "");
-    const { generateAndSave } = await import("@/lib/generate-tests.server");
-    return generateAndSave(reservation.data, data.input, data.format, fingerprint);
+    const { streamAndSave } = await import("@/lib/generate-tests.server");
+    return streamAndSave(reservation.data, data.input, data.format, fingerprint);
   });

@@ -371,6 +371,9 @@ button {
   height: 35px;
   font-size: 12px;
 }
+.convert-button[data-current] {
+  opacity: 0.55;
+}
 .output-empty {
   position: absolute;
   inset: 0;

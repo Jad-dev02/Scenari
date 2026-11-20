@@ -92,6 +92,10 @@ function Workspace() {
   const fileInput = useRef<HTMLInputElement>(null);
   const editor = useRef<HTMLTextAreaElement>(null);
   const converting = useRef(false);
+  // In-memory output cache keyed by trimmed input and target format.
+  const cache = useRef(new Map<string, string>());
+  const cacheKey = (text: string, target: TargetFormat) => `${target}\u0000${text.trim()}`;
+  const upToDate = !loading && cache.current.has(cacheKey(input, format));
   const queryClient = useQueryClient();
   const convertUser = useServerFn(convertAuthenticated);
   const convertTrial = useServerFn(convertGuest);
@@ -162,6 +166,13 @@ function Workspace() {
 
   async function convert() {
     if (converting.current) return;
+    const cached = cache.current.get(cacheKey(input, format));
+    if (cached !== undefined) {
+      setOutput(cached);
+      setOutputFormat(format);
+      setLastConverted(true);
+      return;
+    }
     const invalid = validateInput(input);
     if (invalid) {
       toast.error(invalid);
@@ -181,19 +192,30 @@ function Workspace() {
     setLoading(true);
     setLastConverted(false);
     try {
-      const result = await (user ? convertUser : convertTrial)({
+      const stream = await (user ? convertUser : convertTrial)({
         data: { input: submittedInput, format: submittedFormat },
       });
-      if (!result.ok) {
-        if (result.limit === "guest") {
-          setGuestUsed(3);
-          setAuthOpen(true);
-        } else if (result.limit === "monthly") setUpgradeOpen(true);
-        else toast.error(result.error);
-        return;
-      }
-      setOutput(result.code);
+      let result: { id: string; code: string; createdAt: string } | null = null;
+      let streamed = "";
       setOutputFormat(submittedFormat);
+      for await (const event of stream) {
+        if (event.type === "delta") {
+          streamed += event.text;
+          setOutput(streamed.replace(/^\s*```[a-z]*\n/i, ""));
+        } else if (event.type === "done") result = event;
+        else {
+          if (streamed) setOutput("");
+          if (event.limit === "guest") {
+            setGuestUsed(3);
+            setAuthOpen(true);
+          } else if (event.limit === "monthly") setUpgradeOpen(true);
+          else toast.error(event.error);
+          return;
+        }
+      }
+      if (!result) throw new Error("INCOMPLETE");
+      cache.current.set(cacheKey(submittedInput, submittedFormat), result.code);
+      setOutput(result.code);
       setLastConverted(true);
       if (user) await queryClient.invalidateQueries({ queryKey: ["account", user.id] });
       else {
@@ -480,13 +502,19 @@ function Workspace() {
             </div>
             <Button
               className="convert-button"
+              data-current={upToDate || undefined}
               disabled={loading || identity.isPending}
               onClick={() => void convert()}
             >
               {loading ? (
                 <>
                   <Loader2 className="animate-spin" />
-                  Converting
+                  Converting...
+                </>
+              ) : upToDate ? (
+                <>
+                  Up to date
+                  <Check size={14} />
                 </>
               ) : (
                 <>
