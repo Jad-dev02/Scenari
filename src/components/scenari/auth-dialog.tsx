@@ -1,3 +1,4 @@
+import { openExternal } from "@/lib/open-external";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Loader2, LogOut } from "lucide-react";
@@ -32,7 +33,7 @@ export function AuthDialog({
 
   async function openBilling() {
     const result = await portal();
-    if (result.url) window.location.href = result.url;
+    if (result.url) openExternal(result.url);
     else toast.error("error" in result ? result.error : "Billing could not open.");
   }
 

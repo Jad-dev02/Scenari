@@ -1,3 +1,4 @@
+import { openExternal } from "@/lib/open-external";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
@@ -30,7 +31,7 @@ export function UpgradeDialog({
     try {
       const result = await checkout();
       if (!result.url) throw new Error("error" in result ? result.error : undefined);
-      window.location.href = result.url;
+      openExternal(result.url);
     } catch (error) {
       toast.error(error instanceof Error && error.message ? error.message : "Checkout could not start.");
       setBusy(false);
