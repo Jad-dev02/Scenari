@@ -816,3 +816,95 @@ button {
   background: color-mix(in oklch, var(--tool-accent) 8%, transparent);
   color: var(--foreground);
 }
+
+/* ---- Theme toggle pill ---- */
+.theme-toggle {
+  --theme-accent: var(--accent-indigo);
+  --theme-accent-soft: var(--accent-violet);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: 100px;
+  background: color-mix(in oklch, var(--foreground) 4%, transparent);
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+.theme-toggle[data-light="true"] {
+  --theme-accent: var(--accent-amber);
+  --theme-accent-soft: var(--accent-amber);
+}
+.theme-toggle:hover:not(:disabled) {
+  border-color: color-mix(in oklch, var(--theme-accent) 45%, transparent);
+}
+.theme-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  height: calc(100% - 4px);
+  width: calc(50% - 2px);
+  border-radius: 100px;
+  background: linear-gradient(
+    135deg,
+    color-mix(in oklch, var(--theme-accent) 26%, transparent),
+    color-mix(in oklch, var(--theme-accent-soft) 18%, transparent)
+  );
+  box-shadow:
+    inset 0 0 0 1px color-mix(in oklch, var(--theme-accent) 42%, transparent),
+    0 0 10px color-mix(in oklch, var(--theme-accent) 22%, transparent);
+  transition: transform 200ms ease, background 200ms ease, box-shadow 200ms ease;
+}
+.theme-toggle[data-light="true"] .theme-thumb {
+  transform: translateX(100%);
+}
+.theme-cell {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 8px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--muted-foreground);
+  transition: color 200ms ease;
+}
+.theme-cell[data-active="true"] {
+  color: var(--foreground);
+}
+.theme-cell[data-active="true"] svg {
+  color: var(--theme-accent);
+}
+.theme-cell[data-active="false"]:hover {
+  color: var(--foreground);
+}
+@media (max-width: 640px) {
+  .theme-cell {
+    padding: 0 5px;
+  }
+  .theme-cell span {
+    display: none;
+  }
+  .app-bar nav {
+    gap: 4px;
+  }
+  .nav-divider {
+    display: none;
+  }
+  .app-bar nav > *:last-child {
+    margin-left: 0;
+  }
+}
+@media (max-width: 400px) {
+  .theme-cell {
+    padding: 0 3px;
+  }
+  .app-bar nav {
+    gap: 2px;
+  }
+  .app-bar nav > button:first-child {
+    padding-inline: 6px;
+  }
+}

@@ -378,7 +378,7 @@ function Workspace() {
             <Clock3 size={14} />
             <span className="hidden sm:inline">History</span>
           </Button>
-          <span className="mx-1 h-4 w-px bg-border" />
+          <span className="nav-divider mx-1 h-4 w-px bg-border" />
           {isPro ? (
             <span
               className={`plan-badge ${
@@ -397,17 +397,25 @@ function Workspace() {
               Pro
             </Button>
           )}
-          <Button
-            variant="ghost"
-            size="icon"
-            className="nav-button h-7 w-7 text-muted-foreground"
-            data-accent="amber"
-            title={light ? "Dark appearance" : "Light appearance"}
-            aria-label={light ? "Dark appearance" : "Light appearance"}
+          <button
+            type="button"
+            className="theme-toggle"
+            data-light={light}
+            aria-pressed={light}
+            title={light ? "Switch to dark theme" : "Switch to light theme"}
+            aria-label={light ? "Switch to dark theme" : "Switch to light theme"}
             onClick={toggleTheme}
           >
-            {light ? <Moon size={14} /> : <Sun size={14} />}
-          </Button>
+            <span className="theme-thumb" aria-hidden="true" />
+            <span className="theme-cell" data-active={!light}>
+              <Moon size={12} />
+              <span>Dark</span>
+            </span>
+            <span className="theme-cell" data-active={light}>
+              <Sun size={12} />
+              <span>Light</span>
+            </span>
+          </button>
           <Button
             variant={user ? "ghost" : "outline"}
             size="sm"
