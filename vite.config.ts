@@ -10,6 +10,8 @@
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
 export default defineConfig({
+  // Pre-bundle lazily discovered deps so a mid-session optimize never splits React copies.
+  vite: { optimizeDeps: { include: ["react-resizable-panels", "@lezer/javascript"] } },
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this
