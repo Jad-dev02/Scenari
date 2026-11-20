@@ -43,3 +43,10 @@ describe("Scenari conversion rules", () => {
     expect(filenameFor("gherkin")).toBe("scenarios.feature");
   });
 });
+
+describe("TypeScript format filenames", () => {
+  it("uses spec and cy extensions", () => {
+    expect(filenameFor("playwright_ts")).toBe("test_scenarios.spec.ts");
+    expect(filenameFor("cypress")).toBe("test_scenarios.cy.ts");
+  });
+});

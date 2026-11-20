@@ -1,0 +1,2 @@
+ALTER TABLE public.conversions DROP CONSTRAINT conversions_target_format_check;
+ALTER TABLE public.conversions ADD CONSTRAINT conversions_target_format_check CHECK (target_format IN ('playwright','playwright_ts','cypress','gherkin'));

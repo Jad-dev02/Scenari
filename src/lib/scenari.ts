@@ -1,6 +1,19 @@
 import Papa from "papaparse";
 
-export type TargetFormat = "playwright" | "gherkin";
+export const TARGET_FORMATS = ["playwright", "playwright_ts", "cypress", "gherkin"] as const;
+export type TargetFormat = (typeof TARGET_FORMATS)[number];
+export function isTargetFormat(value: unknown): value is TargetFormat {
+  return typeof value === "string" && (TARGET_FORMATS as readonly string[]).includes(value);
+}
+export const FORMAT_INFO: Record<
+  TargetFormat,
+  { label: string; sub?: string; short: string; filename: string; language: string; prompt: string }
+> = {
+  playwright: { label: "Playwright", sub: "(Python)", short: "Python · Playwright", filename: "test_scenarios.py", language: "python", prompt: "Python Playwright" },
+  playwright_ts: { label: "Playwright", sub: "(TS)", short: "TypeScript · Playwright", filename: "test_scenarios.spec.ts", language: "typescript", prompt: "TypeScript Playwright Test" },
+  cypress: { label: "Cypress", sub: "(TS)", short: "TypeScript · Cypress", filename: "test_scenarios.cy.ts", language: "typescript", prompt: "TypeScript Cypress" },
+  gherkin: { label: "Gherkin", short: "Gherkin · .feature", filename: "scenarios.feature", language: "gherkin", prompt: "Gherkin" },
+};
 export const MAX_INPUT_LENGTH = 15_000;
 export const GUEST_LIMIT = 3;
 export const FREE_MONTHLY_LIMIT = 5;
@@ -38,7 +51,7 @@ export function parseCsv(text: string): string {
 }
 
 export function filenameFor(format: TargetFormat): string {
-  return format === "playwright" ? "test_scenarios.py" : "scenarios.feature";
+  return FORMAT_INFO[format].filename;
 }
 
 export const EXAMPLE_INPUT = `User authentication

@@ -2,8 +2,9 @@ import { useMemo } from "react";
 import Prism from "prismjs";
 import "prismjs/components/prism-python";
 import "prismjs/components/prism-gherkin";
+import "prismjs/components/prism-typescript";
 import { Code2, Loader2 } from "lucide-react";
-import type { TargetFormat } from "@/lib/scenari";
+import { FORMAT_INFO, type TargetFormat } from "@/lib/scenari";
 
 export function CodeView({
   code,
@@ -15,7 +16,7 @@ export function CodeView({
   loading: boolean;
 }) {
   const highlighted = useMemo(() => {
-    const language = format === "playwright" ? "python" : "gherkin";
+    const language = FORMAT_INFO[format].language;
     const grammar = Prism.languages[language];
     return grammar
       ? Prism.highlight(code, grammar, language)

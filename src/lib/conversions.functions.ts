@@ -2,11 +2,11 @@ import { createServerFn } from "@tanstack/react-start";
 import { getCookie, setCookie, getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { currentMonthlyUsage, validateInput } from "@/lib/scenari";
+import { TARGET_FORMATS, currentMonthlyUsage, validateInput } from "@/lib/scenari";
 
 const conversionInput = z.object({
   input: z.string().max(15_000),
-  format: z.enum(["playwright", "gherkin"]),
+  format: z.enum(TARGET_FORMATS),
 });
 type ConversionInput = z.infer<typeof conversionInput>;
 import type { ConvertEvent } from "@/lib/generate-tests.server";

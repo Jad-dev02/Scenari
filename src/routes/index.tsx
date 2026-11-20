@@ -31,6 +31,9 @@ import {
   EXAMPLE_INPUT,
   MAX_INPUT_LENGTH,
   filenameFor,
+  FORMAT_INFO,
+  TARGET_FORMATS,
+  isTargetFormat,
   parseCsv,
   remainingConversions,
   validateInput,
@@ -121,7 +124,7 @@ function Workspace() {
   const remaining = isPro ? Infinity : remainingConversions(used, Boolean(user));
   const history: Conversion[] = user
     ? (account.data?.history ?? []).flatMap((row) =>
-        row.target_format === "playwright" || row.target_format === "gherkin"
+        isTargetFormat(row.target_format)
           ? [{ ...row, target_format: row.target_format }]
           : [],
       )
@@ -146,7 +149,7 @@ function Workspace() {
               typeof row.input_text === "string" &&
               typeof row.output_code === "string" &&
               typeof row.created_at === "string" &&
-              (row.target_format === "playwright" || row.target_format === "gherkin"),
+              (isTargetFormat(row.target_format)),
           );
           setGuestHistory(rows);
           setGuestUsed(rows.length);
@@ -408,22 +411,20 @@ function Workspace() {
               Input
             </span>
             <div className="format-switch" role="group" aria-label="Target format">
-              <Button
-                variant="ghost"
-                aria-pressed={format === "playwright"}
-                disabled={loading}
-                onClick={() => setFormat("playwright")}
-              >
-                Playwright <span className="text-muted-foreground">(Python)</span>
-              </Button>
-              <Button
-                variant="ghost"
-                aria-pressed={format === "gherkin"}
-                disabled={loading}
-                onClick={() => setFormat("gherkin")}
-              >
-                Gherkin
-              </Button>
+              {TARGET_FORMATS.map((value) => (
+                <Button
+                  key={value}
+                  variant="ghost"
+                  aria-pressed={format === value}
+                  disabled={loading}
+                  onClick={() => setFormat(value)}
+                >
+                  {FORMAT_INFO[value].label}
+                  {FORMAT_INFO[value].sub && (
+                    <span className="text-muted-foreground">{FORMAT_INFO[value].sub}</span>
+                  )}
+                </Button>
+              ))}
             </div>
           </div>
           <div className="editor-body">
@@ -574,7 +575,7 @@ function Workspace() {
               ) : (
                 <>
                   <Braces size={13} />
-                  {format === "playwright" ? "Python · Playwright" : "Gherkin · .feature"}
+                  {FORMAT_INFO[format].short}
                 </>
               )}
             </span>

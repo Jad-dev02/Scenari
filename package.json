@@ -21,6 +21,7 @@
     "@cucumber/gherkin": "^43.0.0",
     "@cucumber/messages": "^35.0.0",
     "@hookform/resolvers": "^5.2.2",
+    "@lezer/javascript": "^1.5.6",
     "@lezer/python": "^1.1.19",
     "@lovable.dev/ai-gateway": "^0.1.13",
     "@radix-ui/react-accordion": "^1.2.12",

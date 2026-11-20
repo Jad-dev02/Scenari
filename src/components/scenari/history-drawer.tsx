@@ -1,7 +1,7 @@
 import { FileCode2, Clock3, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle, SheetDescription } from "@/components/ui/sheet";
-import type { TargetFormat } from "@/lib/scenari";
+import { FORMAT_INFO, type TargetFormat } from "@/lib/scenari";
 
 export type Conversion = {
   id: string;
@@ -51,7 +51,7 @@ export function HistoryDrawer({
                 <div className="flex min-w-0 flex-col gap-2">
                   <span className="history-title">{conversion.input_text.split("\n")[0]}</span>
                   <span className="text-[10px] font-normal text-muted-foreground">
-                    {conversion.target_format === "playwright" ? "Python" : "Gherkin"} ·{" "}
+                    {FORMAT_INFO[conversion.target_format].short} ·{" "}
                     {new Date(conversion.created_at).toLocaleDateString(undefined, {
                       month: "short",
                       day: "numeric",

@@ -1,4 +1,5 @@
 import { parser as pythonParser } from "@lezer/python";
+import { parser as jsParser } from "@lezer/javascript";
 import { AstBuilder, GherkinClassicTokenMatcher, Parser } from "@cucumber/gherkin";
 import { IdGenerator } from "@cucumber/messages";
 import type { TargetFormat } from "./scenari";
@@ -17,6 +18,21 @@ export function validateGeneratedCode(code: string, format: TargetFormat): boole
       /def test_[a-zA-Z0-9_]+\(/.test(code) &&
       /from playwright\.sync_api import/.test(code)
     );
+  }
+  if (format === "playwright_ts" || format === "cypress") {
+    let invalid = false;
+    jsParser
+      .configure({ dialect: "ts" })
+      .parse(code)
+      .iterate({
+        enter(node) {
+          if (node.type.isError) invalid = true;
+        },
+      });
+    if (invalid) return false;
+    return format === "playwright_ts"
+      ? /from ["']@playwright\/test["']/.test(code) && /\btest\(/.test(code)
+      : /\bdescribe\(/.test(code) && /\bit\(/.test(code) && /\bcy\./.test(code);
   }
   try {
     const document = new Parser(

@@ -15,6 +15,20 @@
       "when": 1795185107352,
       "tag": "0001_add_stripe_customer",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795194494103,
+      "tag": "0002_allow_ts_formats",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795194562806,
+      "tag": "0003_conversions_ts_formats_check",
+      "breakpoints": true
     }
   ]
 }

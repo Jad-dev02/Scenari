@@ -31,3 +31,13 @@ describe("Executable scaffold validation", () => {
     expect(validateGeneratedCode("```gherkin\nFeature: Login\n```", "gherkin")).toBe(false);
   });
 });
+
+describe("TypeScript validation", () => {
+  it("accepts Playwright TS and rejects broken syntax", () => {
+    expect(validateGeneratedCode('import { test, expect } from "@playwright/test";\ntest("a", async ({ page }) => {\n  await page.goto("/");\n});\n', "playwright_ts")).toBe(true);
+    expect(validateGeneratedCode('import { test } from "@playwright/test";\ntest("a", async ({ page }) => {\n', "playwright_ts")).toBe(false);
+  });
+  it("accepts Cypress TS", () => {
+    expect(validateGeneratedCode('describe("x", () => {\n  it("y", () => {\n    cy.visit("/");\n  });\n});\n', "cypress")).toBe(true);
+  });
+});
