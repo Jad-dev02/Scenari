@@ -32,7 +32,7 @@ export function AuthDialog({
   const portal = useServerFn(createPortal);
 
   async function openBilling() {
-    const result = await portal();
+    const result = await portal({ data: { origin: window.location.origin } });
     if (result.url) openExternal(result.url);
     else toast.error("error" in result ? result.error : "Billing could not open.");
   }

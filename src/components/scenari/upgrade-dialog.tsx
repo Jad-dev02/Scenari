@@ -29,7 +29,7 @@ export function UpgradeDialog({
     }
     setBusy(true);
     try {
-      const result = await checkout();
+      const result = await checkout({ data: { origin: window.location.origin } });
       if (!result.url) throw new Error("error" in result ? result.error : undefined);
       openExternal(result.url);
     } catch (error) {

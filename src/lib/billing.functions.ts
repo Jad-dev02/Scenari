@@ -1,11 +1,10 @@
 import { createServerFn } from "@tanstack/react-start";
-import { getRequest } from "@tanstack/react-start/server";
+import { safeOrigin } from "@/lib/redirect-origin";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
-function origin() {
-  const request = getRequest();
-  return request.headers.get("origin") ?? new URL(request.url).origin;
-}
+const CUSTOM_DOMAINS: string[] = [];
+const originInput = (data: unknown) =>
+  ({ origin: typeof (data as { origin?: unknown } | null)?.origin === "string" ? (data as { origin: string }).origin : "" });
 
 async function customerFor(userId: string, email: string | undefined) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -26,12 +25,13 @@ async function customerFor(userId: string, email: string | undefined) {
 
 export const createCheckout = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
+  .inputValidator(originInput)
+  .handler(async ({ context, data }) => {
     const { getStripe, PRO_PRICE_ID } = await import("@/lib/stripe.server");
     const email = typeof context.claims["email"] === "string" ? context.claims["email"] : undefined;
     try {
       const customer = await customerFor(context.userId, email);
-      const base = origin();
+      const base = safeOrigin(data.origin, CUSTOM_DOMAINS);
       const session = await getStripe().checkout.sessions.create({
         mode: "subscription",
         customer,
@@ -50,14 +50,15 @@ export const createCheckout = createServerFn({ method: "POST" })
 
 export const createPortal = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
+  .inputValidator(originInput)
+  .handler(async ({ context, data }) => {
     const { getStripe } = await import("@/lib/stripe.server");
     const email = typeof context.claims["email"] === "string" ? context.claims["email"] : undefined;
     try {
       const customer = await customerFor(context.userId, email);
       const session = await getStripe().billingPortal.sessions.create({
         customer,
-        return_url: `${origin()}/`,
+        return_url: `${safeOrigin(data.origin, CUSTOM_DOMAINS)}/`,
       });
       return { url: session.url };
     } catch (error) {
