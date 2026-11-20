@@ -16,6 +16,7 @@ import {
   Loader2,
   Moon,
   Plus,
+  Sparkles,
   Sun,
   Upload,
 } from "lucide-react";
@@ -349,7 +350,9 @@ function Workspace() {
     >
       <header className="app-bar">
         <div className="wordmark">
-          <BrandMark />
+          <span className="brand-badge">
+            <BrandMark />
+          </span>
           Scenari
           <span className="ml-3 h-4 w-px bg-border" />
           <Button
@@ -368,18 +371,27 @@ function Workspace() {
           <Button
             variant="ghost"
             size="sm"
-            className="gap-2 text-xs text-muted-foreground"
+            className="nav-button gap-2 text-xs text-muted-foreground"
+            data-accent="indigo"
             onClick={() => setHistoryOpen(true)}
           >
             <Clock3 size={14} />
             <span className="hidden sm:inline">History</span>
           </Button>
           <span className="mx-1 h-4 w-px bg-border" />
-          {!isPro && (
+          {isPro ? (
+            <span
+              className={`plan-badge ${
+                account.data?.plan === "team" ? "plan-badge-team" : "plan-badge-pro"
+              }`}
+            >
+              {account.data?.plan === "team" ? "Team" : "Pro"}
+            </span>
+          ) : (
             <Button
               variant="ghost"
               size="sm"
-              className="h-7 px-2 text-[11px] text-muted-foreground"
+              className="plan-cta text-[11px]"
               onClick={() => setUpgradeOpen(true)}
             >
               Pro
@@ -388,7 +400,8 @@ function Workspace() {
           <Button
             variant="ghost"
             size="icon"
-            className="h-7 w-7 text-muted-foreground"
+            className="nav-button h-7 w-7 text-muted-foreground"
+            data-accent="amber"
             title={light ? "Dark appearance" : "Light appearance"}
             aria-label={light ? "Dark appearance" : "Light appearance"}
             onClick={toggleTheme}
@@ -456,8 +469,10 @@ function Workspace() {
                   variant="ghost"
                   aria-pressed={format === value}
                   disabled={loading}
+                  data-accent={FORMAT_INFO[value].accent}
                   onClick={() => setFormat(value)}
                 >
+                  <span className="format-dot" aria-hidden="true" />
                   {FORMAT_INFO[value].label}
                   {FORMAT_INFO[value].sub && (
                     <span className="text-muted-foreground">{FORMAT_INFO[value].sub}</span>
@@ -518,18 +533,20 @@ function Workspace() {
               <Button
                 variant="ghost"
                 size="sm"
-                className="h-8 gap-2 px-0 text-[11px] text-muted-foreground"
+                className="tool-button gap-2 text-[11px] text-muted-foreground"
+                data-accent="sky"
                 disabled={loading}
                 onClick={() => fileInput.current?.click()}
               >
-                <Upload size={13} />
+                <Upload size={13} className="tool-icon" />
                 Import CSV
               </Button>
               <span className="h-3 w-px bg-border" />
               <Button
                 variant="ghost"
                 size="sm"
-                className="h-8 px-0 text-[11px] text-muted-foreground"
+                className="tool-button gap-2 text-[11px] text-muted-foreground"
+                data-accent="amber"
                 disabled={loading}
                 onClick={() => {
                   setInput(EXAMPLE_INPUT);
@@ -537,6 +554,7 @@ function Workspace() {
                   setLastConverted(false);
                 }}
               >
+                <Sparkles size={13} className="tool-icon" />
                 Example
               </Button>
             </div>
@@ -666,8 +684,10 @@ function Workspace() {
                   variant="ghost"
                   aria-pressed={format === value}
                   disabled={loading}
+                  data-accent={FORMAT_INFO[value].accent}
                   onClick={() => setFormat(value)}
                 >
+                  <span className="format-dot" aria-hidden="true" />
                   {FORMAT_INFO[value].label}
                   {FORMAT_INFO[value].sub && (
                     <span className="text-muted-foreground">{FORMAT_INFO[value].sub}</span>
@@ -728,18 +748,20 @@ function Workspace() {
               <Button
                 variant="ghost"
                 size="sm"
-                className="h-8 gap-2 px-0 text-[11px] text-muted-foreground"
+                className="tool-button gap-2 text-[11px] text-muted-foreground"
+                data-accent="sky"
                 disabled={loading}
                 onClick={() => fileInput.current?.click()}
               >
-                <Upload size={13} />
+                <Upload size={13} className="tool-icon" />
                 Import CSV
               </Button>
               <span className="h-3 w-px bg-border" />
               <Button
                 variant="ghost"
                 size="sm"
-                className="h-8 px-0 text-[11px] text-muted-foreground"
+                className="tool-button gap-2 text-[11px] text-muted-foreground"
+                data-accent="amber"
                 disabled={loading}
                 onClick={() => {
                   setInput(EXAMPLE_INPUT);
@@ -747,6 +769,7 @@ function Workspace() {
                   setLastConverted(false);
                 }}
               >
+                <Sparkles size={13} className="tool-icon" />
                 Example
               </Button>
             </div>

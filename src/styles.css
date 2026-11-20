@@ -164,6 +164,12 @@
   --color-code-function: var(--code-function);
   --color-success: var(--success);
   --color-overlay: var(--overlay);
+  --color-accent-indigo: var(--accent-indigo);
+  --color-accent-violet: var(--accent-violet);
+  --color-accent-sky: var(--accent-sky);
+  --color-accent-emerald: var(--accent-emerald);
+  --color-accent-teal: var(--accent-teal);
+  --color-accent-amber: var(--accent-amber);
 }
 :root {
   --background: oklch(0.146 0.003 286);
@@ -191,6 +197,14 @@
   --overlay: oklch(0.1 0 0 / 75%);
   --scrollbar-thumb: oklch(0.235 0.008 286);
   --scrollbar-thumb-hover: oklch(0.305 0.011 286);
+  --accent-indigo: oklch(0.585 0.233 277);
+  --accent-violet: oklch(0.606 0.25 292);
+  --accent-sky: oklch(0.68 0.17 237);
+  --accent-emerald: oklch(0.7 0.16 162);
+  --accent-teal: oklch(0.71 0.13 182);
+  --accent-amber: oklch(0.78 0.16 72);
+  --gradient-brand: linear-gradient(135deg, var(--accent-indigo), var(--accent-violet));
+  --brand-foreground: oklch(0.99 0 0);
 }
 :root[data-theme="light"] {
   --background: oklch(0.987 0.001 286);
@@ -208,6 +222,14 @@
   --success: oklch(0.48 0.14 155);
   --scrollbar-thumb: oklch(0.86 0.006 286);
   --scrollbar-thumb-hover: oklch(0.7 0.011 286);
+  --accent-indigo: oklch(0.52 0.24 277);
+  --accent-violet: oklch(0.55 0.24 292);
+  --accent-sky: oklch(0.58 0.15 237);
+  --accent-emerald: oklch(0.53 0.14 162);
+  --accent-teal: oklch(0.55 0.11 182);
+  --accent-amber: oklch(0.62 0.15 72);
+  --gradient-brand: linear-gradient(135deg, var(--accent-indigo), var(--accent-violet));
+  --brand-foreground: oklch(0.99 0 0);
 }
 body {
   margin: 0;
@@ -244,10 +266,20 @@ button {
   align-items: center;
   gap: 9px;
 }
+.brand-badge {
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  background: var(--gradient-brand);
+  color: var(--brand-foreground);
+  box-shadow: 0 1px 7px color-mix(in oklch, var(--accent-violet) 40%, transparent);
+}
 .brand-mark {
-  width: 21px;
-  height: 21px;
-  color: var(--foreground);
+  width: 14px;
+  height: 14px;
+  color: inherit;
 }
 .workspace {
   display: grid;
@@ -325,11 +357,44 @@ button {
   font-size: 11px;
   height: 27px;
   padding: 0 11px;
+  gap: 6px;
+  --pill-accent: var(--accent-indigo);
+  transition: color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+}
+.format-switch button[data-accent="sky"] {
+  --pill-accent: var(--accent-sky);
+}
+.format-switch button[data-accent="indigo"] {
+  --pill-accent: var(--accent-indigo);
+}
+.format-switch button[data-accent="emerald"] {
+  --pill-accent: var(--accent-emerald);
+}
+.format-switch button[data-accent="amber"] {
+  --pill-accent: var(--accent-amber);
+}
+.format-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 100%;
+  background: var(--pill-accent);
+  opacity: 0.55;
+  flex-shrink: 0;
+  transition: opacity 150ms ease, box-shadow 150ms ease;
+}
+.format-switch button:hover:not(:disabled):not([aria-pressed="true"]) .format-dot {
+  opacity: 0.9;
 }
 .format-switch button[aria-pressed="true"] {
-  background: var(--secondary);
+  background: color-mix(in oklch, var(--pill-accent) 15%, var(--secondary));
   color: var(--foreground);
-  box-shadow: 0 1px 3px var(--overlay);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in oklch, var(--pill-accent) 34%, transparent),
+    0 1px 3px var(--overlay);
+}
+.format-switch button[aria-pressed="true"] .format-dot {
+  opacity: 1;
+  box-shadow: 0 0 6px color-mix(in oklch, var(--pill-accent) 65%, transparent);
 }
 .format-switch button[aria-pressed="false"] {
   color: var(--muted-foreground);
@@ -664,4 +729,90 @@ button {
 }
 .workspace-split .format-switch button {
   flex-shrink: 0;
+}
+
+/* ---- Navbar accents ---- */
+.nav-button {
+  transition: color 150ms ease, background-color 150ms ease;
+}
+.nav-button[data-accent="indigo"] {
+  --nav-accent: var(--accent-indigo);
+}
+.nav-button[data-accent="amber"] {
+  --nav-accent: var(--accent-amber);
+}
+.nav-button:hover:not(:disabled) {
+  color: var(--nav-accent);
+}
+
+/* ---- Active plan badge ---- */
+.plan-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 100px;
+  border: 1px solid;
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.plan-badge::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 100%;
+  background: var(--plan-dot);
+}
+.plan-badge-pro {
+  --plan-dot: linear-gradient(135deg, var(--accent-emerald), var(--accent-indigo));
+  color: color-mix(in oklch, var(--accent-emerald) 62%, var(--foreground));
+  background: color-mix(in oklch, var(--accent-emerald) 9%, transparent);
+  border-color: color-mix(in oklch, var(--accent-indigo) 38%, transparent);
+}
+.plan-badge-team {
+  --plan-dot: linear-gradient(135deg, var(--accent-amber), var(--accent-violet));
+  color: color-mix(in oklch, var(--accent-amber) 62%, var(--foreground));
+  background: color-mix(in oklch, var(--accent-amber) 9%, transparent);
+  border-color: color-mix(in oklch, var(--accent-violet) 38%, transparent);
+}
+.plan-cta {
+  height: 22px;
+  padding: 0 10px;
+  border-radius: 100px;
+  border: 1px solid color-mix(in oklch, var(--accent-indigo) 32%, transparent);
+  background: color-mix(in oklch, var(--accent-indigo) 8%, transparent);
+  color: color-mix(in oklch, var(--accent-indigo) 62%, var(--foreground));
+  transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease;
+}
+.plan-cta:hover:not(:disabled) {
+  border-color: color-mix(in oklch, var(--accent-indigo) 60%, transparent);
+  background: color-mix(in oklch, var(--accent-indigo) 15%, transparent);
+  color: var(--foreground);
+}
+
+/* ---- Editor action bar ---- */
+.tool-button {
+  --tool-accent: var(--accent-indigo);
+  height: 30px;
+  padding: 0 10px;
+  gap: 7px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease;
+}
+.tool-button[data-accent="sky"] {
+  --tool-accent: var(--accent-sky);
+}
+.tool-button[data-accent="amber"] {
+  --tool-accent: var(--accent-amber);
+}
+.tool-button .tool-icon {
+  color: var(--tool-accent);
+}
+.tool-button:hover:not(:disabled) {
+  border-color: color-mix(in oklch, var(--tool-accent) 42%, transparent);
+  background: color-mix(in oklch, var(--tool-accent) 8%, transparent);
+  color: var(--foreground);
 }

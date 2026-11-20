@@ -7,12 +7,20 @@ export function isTargetFormat(value: unknown): value is TargetFormat {
 }
 export const FORMAT_INFO: Record<
   TargetFormat,
-  { label: string; sub?: string; short: string; filename: string; language: string; prompt: string }
+  {
+    label: string;
+    sub?: string;
+    short: string;
+    filename: string;
+    language: string;
+    prompt: string;
+    accent: "sky" | "indigo" | "emerald" | "amber";
+  }
 > = {
-  playwright: { label: "Playwright", sub: "(Python)", short: "Python · Playwright", filename: "test_scenarios.py", language: "python", prompt: "Python Playwright" },
-  playwright_ts: { label: "Playwright", sub: "(TS)", short: "TypeScript · Playwright", filename: "test_scenarios.spec.ts", language: "typescript", prompt: "TypeScript Playwright Test" },
-  cypress: { label: "Cypress", sub: "(TS)", short: "TypeScript · Cypress", filename: "test_scenarios.cy.ts", language: "typescript", prompt: "TypeScript Cypress" },
-  gherkin: { label: "Gherkin", short: "Gherkin · .feature", filename: "scenarios.feature", language: "gherkin", prompt: "Gherkin" },
+  playwright: { label: "Playwright", sub: "(Python)", short: "Python · Playwright", filename: "test_scenarios.py", language: "python", prompt: "Python Playwright", accent: "sky" },
+  playwright_ts: { label: "Playwright", sub: "(TS)", short: "TypeScript · Playwright", filename: "test_scenarios.spec.ts", language: "typescript", prompt: "TypeScript Playwright Test", accent: "indigo" },
+  cypress: { label: "Cypress", sub: "(TS)", short: "TypeScript · Cypress", filename: "test_scenarios.cy.ts", language: "typescript", prompt: "TypeScript Cypress", accent: "emerald" },
+  gherkin: { label: "Gherkin", short: "Gherkin · .feature", filename: "scenarios.feature", language: "gherkin", prompt: "Gherkin", accent: "amber" },
 };
 export const MAX_INPUT_LENGTH = 15_000;
 export const GUEST_LIMIT = 3;
