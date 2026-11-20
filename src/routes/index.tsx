@@ -27,6 +27,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { AuthDialog } from "@/components/scenari/auth-dialog";
 import { UpgradeDialog } from "@/components/scenari/upgrade-dialog";
+import { PageContext } from "@/components/scenari/page-context";
 import { CodeView } from "@/components/scenari/code-view";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
 import { useGroupRef, type Layout } from "react-resizable-panels";
@@ -129,8 +130,11 @@ function Workspace() {
   // In-memory output cache keyed by trimmed input and target format.
   const cache = useRef(new Map<string, string>());
   const [edgeCases, setEdgeCases] = useState(false);
-  const cacheKey = (text: string, target: TargetFormat, edges: boolean = edgeCases) =>
-    `${target}\u0000${edges ? 1 : 0}\u0000${text.trim()}`;
+  const [pageCtx, setPageCtx] = useState({ baseUrl: "", domContext: "" });
+  const [upgradeNote, setUpgradeNote] = useState<string | null>(null);
+  const ctxKey = (c: { baseUrl: string; domContext: string }) => `${c.baseUrl.trim()}\u0000${c.domContext.trim()}`;
+  const cacheKey = (text: string, target: TargetFormat, edges: boolean = edgeCases, ctx = pageCtx) =>
+    `${target}\u0000${edges ? 1 : 0}\u0000${ctxKey(ctx)}\u0000${text.trim()}`;
   const upToDate = !loading && cache.current.has(cacheKey(input, format));
   const queryClient = useQueryClient();
   const convertUser = useServerFn(convertAuthenticated);
@@ -225,12 +229,13 @@ function Workspace() {
     const submittedInput = input;
     const submittedFormat = format;
     const submittedEdges = edgeCases;
+    const submittedCtx = pageCtx;
     converting.current = true;
     setLoading(true);
     setLastConverted(false);
     try {
       const stream = await (user ? convertUser : convertTrial)({
-        data: { input: submittedInput, format: submittedFormat, includeEdgeCases: submittedEdges },
+        data: { input: submittedInput, format: submittedFormat, includeEdgeCases: submittedEdges, ...(isPro ? { baseUrl: submittedCtx.baseUrl.trim(), domContext: submittedCtx.domContext.trim().slice(0, 4000) } : {}) },
       });
       let result: { id: string; code: string; createdAt: string } | null = null;
       let streamed = "";
@@ -251,7 +256,7 @@ function Workspace() {
         }
       }
       if (!result) throw new Error("INCOMPLETE");
-      cache.current.set(cacheKey(submittedInput, submittedFormat, submittedEdges), result.code);
+      cache.current.set(cacheKey(submittedInput, submittedFormat, submittedEdges, submittedCtx), result.code);
       setOutput(result.code);
       setLastConverted(true);
       if (user) await queryClient.invalidateQueries({ queryKey: ["account", user.id] });
@@ -540,6 +545,17 @@ function Workspace() {
               </div>
             )}
           </div>
+          <PageContext
+            pro={isPro}
+            disabled={loading}
+            baseUrl={pageCtx.baseUrl}
+            domContext={pageCtx.domContext}
+            onChange={setPageCtx}
+            onLocked={() => {
+              setUpgradeNote("Custom URL & DOM selector grounding is available on Pro and Team plans");
+              setUpgradeOpen(true);
+            }}
+          />
           <div className="editor-footer">
             <div className="flex items-center gap-3">
               <Button
@@ -767,6 +783,17 @@ function Workspace() {
               </div>
             )}
           </div>
+          <PageContext
+            pro={isPro}
+            disabled={loading}
+            baseUrl={pageCtx.baseUrl}
+            domContext={pageCtx.domContext}
+            onChange={setPageCtx}
+            onLocked={() => {
+              setUpgradeNote("Custom URL & DOM selector grounding is available on Pro and Team plans");
+              setUpgradeOpen(true);
+            }}
+          />
           <div className="editor-footer">
             <div className="flex items-center gap-3">
               <Button
@@ -934,7 +961,11 @@ function Workspace() {
       />
       <UpgradeDialog
         open={upgradeOpen}
-        onOpenChange={setUpgradeOpen}
+        onOpenChange={(open) => {
+          setUpgradeOpen(open);
+          if (!open) setUpgradeNote(null);
+        }}
+        note={upgradeNote}
         signedIn={Boolean(user)}
         onSignIn={() => setAuthOpen(true)}
       />

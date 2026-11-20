@@ -23,11 +23,13 @@ export function UpgradeDialog({
   onOpenChange,
   signedIn,
   onSignIn,
+  note,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   signedIn: boolean;
   onSignIn: () => void;
+  note?: string | null;
 }) {
   const [busy, setBusy] = useState<PaidPlan | null>(null);
   const checkout = useServerFn(createCheckout);
@@ -54,6 +56,7 @@ export function UpgradeDialog({
       <DialogContent className="max-w-xl rounded-lg border-border bg-card">
         <DialogTitle className="text-sm font-medium">Upgrade Scenari</DialogTitle>
         <DialogDescription className="sr-only">Choose Scenari Pro or Team.</DialogDescription>
+        {note && <p className="text-xs text-muted-foreground">{note}</p>}
         <div className="grid gap-3 pt-2 sm:grid-cols-2">
           {PLANS.map((plan) => (
             <div key={plan.id} className="flex flex-col gap-5 rounded-md border border-border p-4">

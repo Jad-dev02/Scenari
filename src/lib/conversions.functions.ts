@@ -8,6 +8,8 @@ const conversionInput = z.object({
   input: z.string().max(15_000),
   format: z.enum(TARGET_FORMATS),
   includeEdgeCases: z.boolean().optional(),
+  baseUrl: z.string().max(500).optional(),
+  domContext: z.string().max(4000).optional(),
 });
 type ConversionInput = z.infer<typeof conversionInput>;
 import type { ConvertEvent } from "@/lib/generate-tests.server";
@@ -70,8 +72,12 @@ export const convertAuthenticated = createServerFn({ method: "POST" })
       p_format: data.format,
     });
     if (reservation.error || !reservation.data) return quotaError(reservation.error?.message ?? "");
+    // Page context is a paid feature; ignore it for free accounts.
+    const profile = await context.supabase.from("profiles").select("plan_tier").eq("id", context.userId).maybeSingle();
+    const paid = Boolean(profile.data?.plan_tier && profile.data.plan_tier !== "free");
+    const page = paid ? { baseUrl: data.baseUrl ?? "", domContext: data.domContext ?? "" } : undefined;
     const { streamAndSave } = await import("@/lib/generate-tests.server");
-    return streamAndSave(reservation.data, data.input, data.format, undefined, data.includeEdgeCases ?? false);
+    return streamAndSave(reservation.data, data.input, data.format, undefined, data.includeEdgeCases ?? false, page);
   });
 
 export const convertGuest = createServerFn({ method: "POST" })
