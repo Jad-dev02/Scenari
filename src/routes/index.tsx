@@ -1,23 +1,178 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute } from '@tanstack/react-router';
+import { useServerFn } from '@tanstack/react-start';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useRef, useState } from 'react';
+import { ArrowRight, Braces, Check, ChevronDown, Clock3, Copy, Download, FileCode2, FileText, Loader2, Moon, Plus, Sun, Upload, X } from 'lucide-react';
+import { toast } from 'sonner';
+import { Button } from '@/components/ui/button';
+import { Toaster } from '@/components/ui/sonner';
+import { supabase } from '@/integrations/supabase/client';
+import { AuthDialog } from '@/components/scenari/auth-dialog';
+import { CodeView } from '@/components/scenari/code-view';
+import { HistoryDrawer, type Conversion } from '@/components/scenari/history-drawer';
+import { convertAuthenticated, convertGuest, getAccountData } from '@/lib/conversions.functions';
+import { EXAMPLE_INPUT, MAX_INPUT_LENGTH, currentMonthlyUsage, filenameFor, parseCsv, remainingConversions, validateInput, type TargetFormat } from '@/lib/scenari';
 
-// The home route ships no og:image, so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
-export const Route = createFileRoute("/")({
-  component: Index,
+export const Route = createFileRoute('/')({
+  head: () => ({ meta: [
+    { title: 'Scenari · Test workspace' },
+    { name: 'description', content: 'Convert acceptance criteria, user stories, and CSV matrices into Python Playwright tests or Gherkin feature files.' },
+    { property: 'og:title', content: 'Scenari · Test workspace' },
+    { property: 'og:description', content: 'Acceptance criteria in. Clean Python Playwright tests and Gherkin scenarios out.' },
+    { property: 'og:type', content: 'website' },
+    { name: 'twitter:card', content: 'summary_large_image' },
+  ] }),
+  component: Workspace,
 });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
-function Index() {
-  return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
-    </div>
-  );
+function BrandMark() {
+  return <svg className="brand-mark" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m9 4-6 8 6 8M15 4l6 8-6 8" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /><path d="m13 8-2 8" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>;
+}
+
+function Workspace() {
+  const [input, setInput] = useState(EXAMPLE_INPUT);
+  const [format, setFormat] = useState<TargetFormat>('playwright');
+  const [output, setOutput] = useState('');
+  const [outputFormat, setOutputFormat] = useState<TargetFormat>('playwright');
+  const [filename, setFilename] = useState('acceptance-criteria.txt');
+  const [loading, setLoading] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [authOpen, setAuthOpen] = useState(false);
+  const [guestHistory, setGuestHistory] = useState<Conversion[]>([]);
+  const [guestUsed, setGuestUsed] = useState(0);
+  const [light, setLight] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [lastConverted, setLastConverted] = useState(false);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const editor = useRef<HTMLTextAreaElement>(null);
+  const converting = useRef(false);
+  const queryClient = useQueryClient();
+  const convertUser = useServerFn(convertAuthenticated);
+  const convertTrial = useServerFn(convertGuest);
+  const fetchAccount = useServerFn(getAccountData);
+
+  const identity = useQuery({
+    queryKey: ['identity'],
+    queryFn: async () => { const { data } = await supabase.auth.getUser(); return data.user; },
+    staleTime: Infinity,
+  });
+  const user = identity.data ?? null;
+  const account = useQuery({ queryKey: ['account', user?.id], queryFn: () => fetchAccount(), enabled: Boolean(user), staleTime: 30_000 });
+  const used = user ? account.data?.used ?? 0 : guestUsed;
+  const remaining = remainingConversions(used, Boolean(user));
+  const history: Conversion[] = user ? (account.data?.history ?? []).flatMap(row => row.target_format === 'playwright' || row.target_format === 'gherkin' ? [{ ...row, target_format: row.target_format }] : []) : guestHistory;
+
+  useEffect(() => {
+    const savedTheme = window.localStorage.getItem('scenari-theme');
+    if (savedTheme === 'light') { setLight(true); document.documentElement.dataset['theme'] = 'light'; }
+    const stored = window.sessionStorage.getItem('scenari-trial');
+    if (stored) {
+      try {
+        const parsed: unknown = JSON.parse(stored);
+        if (Array.isArray(parsed)) {
+          const rows = parsed.filter((row): row is Conversion => row && typeof row === 'object' && typeof row.id === 'string' && typeof row.input_text === 'string' && typeof row.output_code === 'string' && typeof row.created_at === 'string' && (row.target_format === 'playwright' || row.target_format === 'gherkin'));
+          setGuestHistory(rows); setGuestUsed(rows.length);
+        }
+      } catch { window.sessionStorage.removeItem('scenari-trial'); }
+    }
+  }, []);
+
+  function toggleTheme() {
+    const next = !light;
+    setLight(next);
+    document.documentElement.dataset['theme'] = next ? 'light' : 'dark';
+    window.localStorage.setItem('scenari-theme', next ? 'light' : 'dark');
+  }
+
+  async function convert() {
+    if (converting.current) return;
+    const invalid = validateInput(input);
+    if (invalid) { toast.error(invalid); return; }
+    if (!user && remaining === 0) { setAuthOpen(true); return; }
+    if (user && remaining === 0) { toast('You’ve used your 5 conversions this month.'); return; }
+    const submittedInput = input;
+    const submittedFormat = format;
+    converting.current = true;
+    setLoading(true); setLastConverted(false);
+    try {
+      const result = await (user ? convertUser : convertTrial)({ data: { input: submittedInput, format: submittedFormat } });
+      if (!result.ok) {
+        if (result.limit === 'guest') { setGuestUsed(3); setAuthOpen(true); }
+        else toast.error(result.error);
+        return;
+      }
+      setOutput(result.code); setOutputFormat(submittedFormat); setLastConverted(true);
+      if (user) await queryClient.invalidateQueries({ queryKey: ['account', user.id] });
+      else {
+        const conversion: Conversion = { id: result.id, input_text: submittedInput, output_code: result.code, target_format: submittedFormat, created_at: result.createdAt };
+        const nextHistory = [conversion, ...guestHistory];
+        setGuestHistory(nextHistory); setGuestUsed(value => value + 1);
+        window.sessionStorage.setItem('scenari-trial', JSON.stringify(nextHistory));
+      }
+    } catch { toast.error('Conversion could not finish. Your input is still here; try again.'); }
+    finally { setLoading(false); converting.current = false; }
+  }
+
+  async function upload(file: File) {
+    setDragging(false);
+    if (!file.name.toLowerCase().endsWith('.csv')) { toast.error('Choose a CSV test matrix.'); return; }
+    if (file.size > MAX_INPUT_LENGTH * 4) { toast.error('This CSV is too large. Use a smaller test matrix.'); return; }
+    try {
+      const contents = await file.text();
+      if (contents.length > MAX_INPUT_LENGTH) { toast.error('Keep your input under 15,001 characters.'); return; }
+      const text = parseCsv(contents);
+      const invalid = validateInput(text);
+      if (invalid) { toast.error(invalid); return; }
+      setInput(text); setFilename(file.name); setLastConverted(false);
+      editor.current?.focus();
+    } catch (error) { toast.error(error instanceof Error ? error.message : 'This CSV could not be read.'); }
+  }
+
+  async function copy() {
+    try { await navigator.clipboard.writeText(output); setCopied(true); window.setTimeout(() => setCopied(false), 2000); }
+    catch { toast.error('Could not copy. Download the file instead.'); }
+  }
+
+  function download() {
+    const url = URL.createObjectURL(new Blob([output], { type: 'text/plain;charset=utf-8' }));
+    const anchor = document.createElement('a'); anchor.href = url; anchor.download = filenameFor(outputFormat); anchor.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function newConversion() { setInput(''); setOutput(''); setFilename('acceptance-criteria.txt'); setLastConverted(false); editor.current?.focus(); }
+  function restore(conversion: Conversion) { setInput(conversion.input_text); setOutput(conversion.output_code); setFormat(conversion.target_format); setOutputFormat(conversion.target_format); setFilename('acceptance-criteria.txt'); setLastConverted(true); }
+
+  return <div className="app-shell" onKeyDown={event => { if ((event.metaKey || event.ctrlKey) && event.key === 'Enter' && !authOpen) { event.preventDefault(); void convert(); } }}>
+    <header className="app-bar">
+      <div className="wordmark"><BrandMark />Scenari<span className="ml-3 h-4 w-px bg-border" /><Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground" title="New conversion" aria-label="New conversion" disabled={loading} onClick={newConversion}><Plus size={15} /></Button></div>
+      <nav className="flex items-center gap-2" aria-label="Workspace">
+        <Button variant="ghost" size="sm" className="gap-2 text-xs text-muted-foreground" onClick={() => setHistoryOpen(true)}><Clock3 size={14} /><span className="hidden sm:inline">History</span></Button>
+        <span className="mx-1 h-4 w-px bg-border" />
+        <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground" title={light ? 'Dark appearance' : 'Light appearance'} aria-label={light ? 'Dark appearance' : 'Light appearance'} onClick={toggleTheme}>{light ? <Moon size={14} /> : <Sun size={14} />}</Button>
+        <Button variant={user ? 'ghost' : 'outline'} size="sm" className="ml-1 h-7 gap-2 text-[11px]" onClick={() => setAuthOpen(true)}>{user ? <><span className="flex h-5 w-5 items-center justify-center rounded-full bg-secondary text-[10px]">{user.email?.slice(0,1).toUpperCase()}</span><ChevronDown size={12} /></> : 'Sign in'}</Button>
+      </nav>
+    </header>
+    <main className="workspace">
+      <section className={`pane input-pane ${dragging ? 'drag-active' : ''}`} aria-label="Input" onDragOver={event => { event.preventDefault(); if (!loading) setDragging(true); }} onDragLeave={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragging(false); }} onDrop={event => { event.preventDefault(); const file = event.dataTransfer.files[0]; if (file && !loading) void upload(file); else setDragging(false); }}>
+        <div className="pane-header"><span className="pane-label"><FileText size={14} />Input</span><div className="format-switch" role="group" aria-label="Target format"><Button variant="ghost" aria-pressed={format === 'playwright'} disabled={loading} onClick={() => setFormat('playwright')}>Playwright <span className="text-muted-foreground">(Python)</span></Button><Button variant="ghost" aria-pressed={format === 'gherkin'} disabled={loading} onClick={() => setFormat('gherkin')}>Gherkin</Button></div></div>
+        <div className="editor-body">
+          <div className="line-gutter" aria-hidden="true">{input.split('\n').map((_, index) => <div key={index}>{index + 1}</div>)}</div>
+          <textarea ref={editor} className="input-editor" aria-label="Acceptance criteria" value={input} spellCheck={false} disabled={loading} placeholder="Acceptance criteria…" onChange={event => { setInput(event.target.value); setLastConverted(false); }} onKeyDown={event => { if (event.key === 'Tab') { event.preventDefault(); const start = event.currentTarget.selectionStart; const end = event.currentTarget.selectionEnd; setInput(input.slice(0, start) + '    ' + input.slice(end)); requestAnimationFrame(() => editor.current?.setSelectionRange(start + 4, start + 4)); } }} />
+          {dragging && <div className="drop-overlay"><span className="flex items-center gap-3"><Upload size={20} />Drop CSV</span></div>}
+        </div>
+        <div className="editor-footer"><div className="flex items-center gap-3"><Button variant="ghost" size="sm" className="h-8 gap-2 px-0 text-[11px] text-muted-foreground" disabled={loading} onClick={() => fileInput.current?.click()}><Upload size={13} />Import CSV</Button><span className="h-3 w-px bg-border" /><Button variant="ghost" size="sm" className="h-8 px-0 text-[11px] text-muted-foreground" disabled={loading} onClick={() => { setInput(EXAMPLE_INPUT); setFilename('acceptance-criteria.txt'); setLastConverted(false); }}>Example</Button></div><Button className="convert-button" disabled={loading || identity.isPending} onClick={() => void convert()}>{loading ? <><Loader2 className="animate-spin" />Converting</> : <>Convert<ArrowRight size={14} /></>}</Button></div>
+      </section>
+      <section className="pane" aria-label="Output">
+        <div className="pane-header"><span className="pane-label"><FileCode2 size={14} />{output ? filenameFor(outputFormat) : 'Output'}</span><div className="flex items-center gap-1"><Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground" title={copied ? 'Copied' : 'Copy code'} aria-label="Copy code" disabled={!output || loading} onClick={() => void copy()}>{copied ? <Check size={14} /> : <Copy size={14} />}</Button><Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground" title="Download file" aria-label="Download file" disabled={!output || loading} onClick={download}><Download size={15} /></Button></div></div>
+        <div className="editor-body"><CodeView code={output} format={outputFormat} loading={loading} /></div>
+        <div className="editor-footer"><span className="flex items-center gap-2 text-[11px] text-muted-foreground">{loading ? <><Loader2 size={12} className="animate-spin" />Converting</> : lastConverted ? <><Check size={12} className="text-success" />Converted</> : <><Braces size={13} />{format === 'playwright' ? 'Python · Playwright' : 'Gherkin · .feature'}</>}</span>{output && <span className="font-mono text-[10px] text-subtle">{output.split('\n').length} lines</span>}</div>
+      </section>
+    </main>
+    <footer className="workspace-footer"><span className="flex items-center gap-2"><span className="status-dot" />{loading ? 'Converting' : 'Ready'}</span><span>{user ? `${remaining} / 5 conversions this month` : `${remaining} / 3 guest conversions`}</span></footer>
+    <input ref={fileInput} className="hidden" type="file" accept=".csv,text/csv" aria-label="Import CSV file" onChange={event => { const file = event.target.files?.[0]; if (file) void upload(file); event.target.value = ''; }} />
+    <HistoryDrawer open={historyOpen} onOpenChange={setHistoryOpen} conversions={history} loading={Boolean(user) && account.isPending} onSelect={restore} />
+    <AuthDialog open={authOpen} onOpenChange={setAuthOpen} user={user} used={used} />
+    <Toaster position="bottom-right" theme={light ? 'light' : 'dark'} />
+  </div>;
 }

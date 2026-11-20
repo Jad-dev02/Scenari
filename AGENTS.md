@@ -28,3 +28,11 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Scenari architecture
+- Keep the working canvas at `/`; account and history are overlays so conversion context is preserved.
+- Run AI through TanStack server functions and a server-only generation module, not Edge Functions; this keeps one deployment and protects gateway credentials.
+- Reserve quota atomically in PostgreSQL before inference and complete or refund it through service-only functions; clients cannot edit plans or usage.
+- Keep guest UI history in session state, with server-enforced guest reservations; authenticated history is owner-scoped in Cloud.
+- Validate Python and Gherkin with pure JavaScript parsers before saving or exporting; the production Worker cannot run a Python subprocess.
+- Keep UI identity transitions subscribed only at the root and query identity with getUser; ordinary token refreshes must not invalidate private data.

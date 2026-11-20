@@ -1,0 +1,66 @@
+import { createServerFn } from '@tanstack/react-start';
+import { getCookie, setCookie, getRequest } from '@tanstack/react-start/server';
+import { z } from 'zod';
+import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
+import { currentMonthlyUsage, validateInput } from '@/lib/scenari';
+
+const conversionInput = z.object({ input: z.string().max(15_000), format: z.enum(['playwright', 'gherkin']) });
+type ConversionInput = z.infer<typeof conversionInput>;
+type ConversionResult = { ok: true; id: string; code: string; createdAt: string } | { ok: false; error: string; limit?: 'guest' | 'monthly' };
+
+function quotaError(message: string): ConversionResult {
+  if (message.includes('GUEST_LIMIT')) return { ok: false, error: 'Sign in to continue converting.', limit: 'guest' };
+  if (message.includes('MONTHLY_LIMIT')) return { ok: false, error: 'You’ve used your 5 conversions this month.', limit: 'monthly' };
+  return { ok: false, error: 'Could not start this conversion. Try again.' };
+}
+
+export const getAccountData = createServerFn({ method: 'POST' })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const [profile, history] = await Promise.all([
+      context.supabase.from('profiles').select('plan_tier, conversions_used, usage_month').eq('id', context.userId).single(),
+      context.supabase.from('conversions').select('id, input_text, target_format, output_code, created_at').eq('user_id', context.userId).eq('status', 'completed').order('created_at', { ascending: false }).limit(100),
+    ]);
+    if (profile.error || history.error) throw new Error('Your account could not be loaded.');
+    return {
+      used: currentMonthlyUsage(profile.data.conversions_used, profile.data.usage_month),
+      plan: profile.data.plan_tier,
+      history: history.data,
+    };
+  });
+
+export const convertAuthenticated = createServerFn({ method: 'POST' })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: ConversionInput) => conversionInput.parse(input))
+  .handler(async ({ data, context }): Promise<ConversionResult> => {
+    const invalid = validateInput(data.input);
+    if (invalid) return { ok: false, error: invalid };
+    // The user-scoped database function authorizes and locks their quota before AI work.
+    const reservation = await context.supabase.rpc('reserve_conversion', { p_input: data.input, p_format: data.format });
+    if (reservation.error || !reservation.data) return quotaError(reservation.error?.message ?? '');
+    const { generateAndSave } = await import('@/lib/generate-tests.server');
+    return generateAndSave(reservation.data, data.input, data.format);
+  });
+
+export const convertGuest = createServerFn({ method: 'POST' })
+  .inputValidator((input: ConversionInput) => conversionInput.parse(input))
+  .handler(async ({ data }): Promise<ConversionResult> => {
+    const invalid = validateInput(data.input);
+    if (invalid) return { ok: false, error: invalid };
+    let guestId = getCookie('scenari_guest');
+    if (!guestId || !/^[a-f0-9-]{36}$/.test(guestId)) {
+      guestId = crypto.randomUUID();
+      setCookie('scenari_guest', guestId, { httpOnly: true, sameSite: 'strict', secure: new URL(getRequest().url).protocol === 'https:', path: '/', maxAge: 60 * 60 * 24 * 30 });
+    }
+    // Cloudflare supplies this trusted header. Cookie identity is the local-development fallback.
+    const address = getRequest().headers.get('cf-connecting-ip');
+    const identity = address ? `scenari:ip:${address}` : `scenari:guest:${guestId}`;
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(identity));
+    const fingerprint = Array.from(new Uint8Array(digest), value => value.toString(16).padStart(2, '0')).join('');
+    // Guest AI is intentionally public, but a server-held guest quota gates privileged writes.
+    const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+    const reservation = await supabaseAdmin.rpc('reserve_guest_conversion', { p_fingerprint: fingerprint, p_input: data.input, p_format: data.format });
+    if (reservation.error || !reservation.data) return quotaError(reservation.error?.message ?? '');
+    const { generateAndSave } = await import('@/lib/generate-tests.server');
+    return generateAndSave(reservation.data, data.input, data.format, fingerprint);
+  });
