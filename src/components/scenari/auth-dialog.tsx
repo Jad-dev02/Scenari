@@ -16,12 +16,14 @@ export function AuthDialog({
   user,
   used,
   pro = false,
+  planName = "Pro",
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   user: User | null;
   used: number;
   pro?: boolean;
+  planName?: string;
 }) {
   const [mode, setMode] = useState<"signin" | "signup" | "forgot">("signin");
   const [email, setEmail] = useState("");
@@ -94,7 +96,7 @@ export function AuthDialog({
           <div className="flex flex-col gap-6 pt-2">
             <span className="break-all text-sm">{user.email}</span>
             <div className="flex justify-between border-y border-border py-4 text-xs">
-              <span className="text-muted-foreground">{pro ? "Pro plan" : "Free plan"}</span>
+              <span className="text-muted-foreground">{pro ? `${planName} plan` : "Free plan"}</span>
               <span>{pro ? "Unlimited" : `${used} / 5 this month`}</span>
             </div>
             {pro && (

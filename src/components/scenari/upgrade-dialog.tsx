@@ -6,6 +6,17 @@ import { useServerFn } from "@tanstack/react-start";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { createCheckout } from "@/lib/billing.functions";
+import type { PaidPlan } from "@/lib/plans";
+
+const PLANS: { id: PaidPlan; name: string; price: string; capability: string }[] = [
+  { id: "pro", name: "Pro", price: "$19", capability: "Unlimited conversions + saved conversion history" },
+  {
+    id: "team",
+    name: "Team",
+    price: "$79",
+    capability: "Everything in Pro + batch multi-row CSV export & commercial license for up to 10 team members",
+  },
+];
 
 export function UpgradeDialog({
   open,
@@ -18,43 +29,52 @@ export function UpgradeDialog({
   signedIn: boolean;
   onSignIn: () => void;
 }) {
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<PaidPlan | null>(null);
   const checkout = useServerFn(createCheckout);
 
-  async function start() {
+  async function start(plan: PaidPlan) {
     if (!signedIn) {
       onOpenChange(false);
       onSignIn();
       return;
     }
-    setBusy(true);
+    setBusy(plan);
     try {
-      const result = await checkout({ data: { origin: window.location.origin } });
+      const result = await checkout({ data: { origin: window.location.origin, plan } });
       if (!result.url) throw new Error("error" in result ? result.error : undefined);
       openExternal(result.url);
     } catch (error) {
       toast.error(error instanceof Error && error.message ? error.message : "Checkout could not start.");
-      setBusy(false);
+      setBusy(null);
     }
   }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-xs rounded-lg border-border bg-card">
-        <DialogTitle className="text-sm font-medium">Scenari Pro</DialogTitle>
-        <DialogDescription className="sr-only">Upgrade to Scenari Pro.</DialogDescription>
-        <div className="flex flex-col gap-6 pt-2">
-          <div className="flex items-baseline gap-1">
-            <span className="text-3xl font-medium tracking-tight">$19</span>
-            <span className="text-xs text-muted-foreground">/mo</span>
-          </div>
-          <p className="border-y border-border py-4 text-xs text-muted-foreground">
-            Unlimited conversions and saved conversion history.
-          </p>
-          <Button disabled={busy} onClick={start}>
-            {busy && <Loader2 className="animate-spin" />}
-            Continue to Checkout
-          </Button>
+      <DialogContent className="max-w-xl rounded-lg border-border bg-card">
+        <DialogTitle className="text-sm font-medium">Upgrade Scenari</DialogTitle>
+        <DialogDescription className="sr-only">Choose Scenari Pro or Team.</DialogDescription>
+        <div className="grid gap-3 pt-2 sm:grid-cols-2">
+          {PLANS.map((plan) => (
+            <div key={plan.id} className="flex flex-col gap-5 rounded-md border border-border p-4">
+              <div className="flex flex-col gap-2">
+                <span className="text-xs text-muted-foreground">{plan.name}</span>
+                <div className="flex items-baseline gap-1">
+                  <span className="text-3xl font-medium tracking-tight">{plan.price}</span>
+                  <span className="text-xs text-muted-foreground">/mo</span>
+                </div>
+              </div>
+              <p className="flex-1 border-t border-border pt-4 text-xs text-muted-foreground">{plan.capability}</p>
+              <Button
+                variant={plan.id === "pro" ? "default" : "outline"}
+                disabled={busy !== null}
+                onClick={() => start(plan.id)}
+              >
+                {busy === plan.id && <Loader2 className="animate-spin" />}
+                Continue to Checkout
+              </Button>
+            </div>
+          ))}
         </div>
       </DialogContent>
     </Dialog>

@@ -1,10 +1,16 @@
 import { createServerFn } from "@tanstack/react-start";
 import { safeOrigin } from "@/lib/redirect-origin";
+import { isPaidPlan, type PaidPlan } from "@/lib/plans";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 const CUSTOM_DOMAINS: string[] = [];
 const originInput = (data: unknown) =>
   ({ origin: typeof (data as { origin?: unknown } | null)?.origin === "string" ? (data as { origin: string }).origin : "" });
+
+const checkoutInput = (data: unknown) => {
+  const plan = (data as { plan?: unknown } | null)?.plan;
+  return { ...originInput(data), plan: (isPaidPlan(plan) ? plan : "pro") as PaidPlan };
+};
 
 async function customerFor(userId: string, email: string | undefined) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -25,9 +31,9 @@ async function customerFor(userId: string, email: string | undefined) {
 
 export const createCheckout = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator(originInput)
+  .inputValidator(checkoutInput)
   .handler(async ({ context, data }) => {
-    const { getStripe, PRO_PRICE_ID } = await import("@/lib/stripe.server");
+    const { getStripe, PRICE_IDS } = await import("@/lib/stripe.server");
     const email = typeof context.claims["email"] === "string" ? context.claims["email"] : undefined;
     try {
       const customer = await customerFor(context.userId, email);
@@ -36,8 +42,9 @@ export const createCheckout = createServerFn({ method: "POST" })
         mode: "subscription",
         customer,
         client_reference_id: context.userId,
-        line_items: [{ price: PRO_PRICE_ID, quantity: 1 }],
-        subscription_data: { metadata: { user_id: context.userId } },
+        line_items: [{ price: PRICE_IDS[data.plan], quantity: 1 }],
+        metadata: { plan_tier: data.plan, user_id: context.userId },
+        subscription_data: { metadata: { user_id: context.userId, plan_tier: data.plan } },
         success_url: `${base}/?checkout=success`,
         cancel_url: `${base}/`,
       });

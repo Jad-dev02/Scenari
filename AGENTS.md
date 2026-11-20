@@ -40,4 +40,4 @@ use the editor.
 - Validate Python and Gherkin with pure JavaScript parsers before saving or exporting; the production Worker cannot run a Python subprocess.
 - Keep UI identity transitions subscribed only at the root and query identity with getUser; ordinary token refreshes must not invalidate private data.
 - Keep workspace height bounded by the viewport with nonshrinking action bars; each editor owns its scrolling and output numbers share the code scroll surface to prevent drift.
-- Billing uses the user's own Stripe account: checkout/portal are authenticated server functions and `/api/public/stripe-webhook` (signature-verified) is the only writer of `plan_tier`; why: plan changes must come from Stripe, never the client.
+- Billing uses the user's own Stripe account: checkout/portal are authenticated server functions and `/api/public/stripe-webhook` (signature-verified) is the only writer of `plan_tier` (free | pro | team, tier read from Checkout metadata); every non-free tier is unlimited; why: plan changes must come from Stripe, never the client.

@@ -1,6 +1,9 @@
 import Stripe from "stripe";
 
-export const PRO_PRICE_ID = "price_1Udv1jCEX7Q6EhblYMxcdFFM";
+export const PRICE_IDS = {
+  pro: "price_1Udv1jCEX7Q6EhblYMxcdFFM",
+  team: "price_1UdveZCEX7Q6Ehbl0rwI81jS",
+} as const;
 
 export function getStripe() {
   const key = process.env["STRIPE_SECRET_KEY"];

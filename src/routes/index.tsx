@@ -1,3 +1,4 @@
+import { isPaidPlan } from "@/lib/plans";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -148,7 +149,7 @@ function Workspace() {
     staleTime: 30_000,
   });
   const used = user ? (account.data?.used ?? 0) : guestUsed;
-  const isPro = account.data?.plan === "pro";
+  const isPro = isPaidPlan(account.data?.plan);
   const remaining = isPro ? Infinity : remainingConversions(used, Boolean(user));
   const history: Conversion[] = user
     ? (account.data?.history ?? []).flatMap((row) =>
@@ -870,6 +871,7 @@ function Workspace() {
         user={user}
         used={used}
         pro={isPro}
+        planName={account.data?.plan === "team" ? "Team" : "Pro"}
       />
       <UpgradeDialog
         open={upgradeOpen}

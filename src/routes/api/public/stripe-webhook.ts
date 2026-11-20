@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import Stripe from "stripe";
+import { isPaidPlan } from "@/lib/plans";
 
 export const Route = createFileRoute("/api/public/stripe-webhook")({
   server: {
@@ -27,9 +28,10 @@ export const Route = createFileRoute("/api/public/stripe-webhook")({
           const session = event.data.object;
           const customer = typeof session.customer === "string" ? session.customer : session.customer?.id;
           if (session.mode === "subscription" && session.client_reference_id && customer) {
+            const tier = session.metadata?.["plan_tier"];
             await supabaseAdmin
               .from("profiles")
-              .update({ plan_tier: "pro", stripe_customer_id: customer })
+              .update({ plan_tier: isPaidPlan(tier) ? tier : "pro", stripe_customer_id: customer })
               .eq("id", session.client_reference_id);
           }
         } else if (event.type === "customer.subscription.deleted") {
