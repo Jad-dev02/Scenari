@@ -155,7 +155,9 @@ function Workspace() {
   const ctxKey = (c: { baseUrl: string; domContext: string }) => `${c.baseUrl.trim()}\u0000${c.domContext.trim()}`;
   const cacheKey = (text: string, target: TargetFormat, edges: boolean = edgeCases, ctx = pageCtx) =>
     `${target}\u0000${edges ? 1 : 0}\u0000${ctxKey(ctx)}\u0000${text.trim()}`;
-  const upToDate = !loading && Boolean(output.trim()) && cache.current.has(cacheKey(input, format));
+  // Key of the exact input, format, edge-case and page-context values that produced the code on screen.
+  const [renderedKey, setRenderedKey] = useState<string | null>(null);
+  const upToDate = !loading && Boolean(output.trim()) && renderedKey === cacheKey(input, format);
   const queryClient = useQueryClient();
   const convertUser = useServerFn(convertAuthenticated);
   const convertTrial = useServerFn(convertGuest);
@@ -234,6 +236,7 @@ function Workspace() {
     const cached = cache.current.get(cacheKey(input, format));
     if (cached !== undefined) {
       setOutput(cached);
+      setRenderedKey(cacheKey(input, format));
       setOutputFormat(format);
       setLastConverted(true);
       return;
@@ -288,6 +291,7 @@ function Workspace() {
       cache.current.set(cacheKey(submittedInput, submittedFormat, submittedEdges, submittedCtx), result.code);
       saveOutputCache(cache.current);
       setOutput(result.code);
+      setRenderedKey(cacheKey(submittedInput, submittedFormat, submittedEdges, submittedCtx));
       setLastConverted(true);
       if (user) await queryClient.invalidateQueries({ queryKey: ["account", user.id] });
       else {
@@ -371,6 +375,7 @@ function Workspace() {
   function newConversion() {
     setInput("");
     setOutput("");
+    setRenderedKey(null);
     setFilename("acceptance-criteria.txt");
     setLastConverted(false);
     editor.current?.focus();
@@ -378,6 +383,8 @@ function Workspace() {
   function restore(conversion: Conversion) {
     setInput(conversion.input_text);
     setOutput(conversion.output_code);
+    // History rows don't store edge-case or page-context settings; treat them as off.
+    setRenderedKey(cacheKey(conversion.input_text, conversion.target_format, false, { baseUrl: "", domContext: "" }));
     setFormat(conversion.target_format);
     setOutputFormat(conversion.target_format);
     setFilename("acceptance-criteria.txt");
