@@ -66,17 +66,16 @@ export const convertAuthenticated = createServerFn({ method: "POST" })
   .handler(async ({ data, context }): Promise<ReadableStream<ConvertEvent>> => {
     const invalid = validateInput(data.input);
     if (invalid) return single({ type: "error", error: invalid });
-    // The user-scoped database function authorizes and locks their quota before AI work.
-    const reservation = await context.supabase.rpc("reserve_conversion", {
-      p_input: data.input,
-      p_format: data.format,
-    });
+    // Quota reservation, plan lookup and module load run in parallel before AI work.
+    const [reservation, profile, { streamAndSave }] = await Promise.all([
+      context.supabase.rpc("reserve_conversion", { p_input: data.input, p_format: data.format }),
+      context.supabase.from("profiles").select("plan_tier").eq("id", context.userId).maybeSingle(),
+      import("@/lib/generate-tests.server"),
+    ]);
     if (reservation.error || !reservation.data) return quotaError(reservation.error?.message ?? "");
     // Page context is a paid feature; ignore it for free accounts.
-    const profile = await context.supabase.from("profiles").select("plan_tier").eq("id", context.userId).maybeSingle();
     const paid = Boolean(profile.data?.plan_tier && profile.data.plan_tier !== "free");
     const page = paid ? { baseUrl: data.baseUrl ?? "", domContext: data.domContext ?? "" } : undefined;
-    const { streamAndSave } = await import("@/lib/generate-tests.server");
     return streamAndSave(reservation.data, data.input, data.format, undefined, data.includeEdgeCases ?? false, page);
   });
 
@@ -104,13 +103,21 @@ export const convertGuest = createServerFn({ method: "POST" })
       value.toString(16).padStart(2, "0"),
     ).join("");
     // Guest AI is intentionally public, but a server-held guest quota gates privileged writes.
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const [{ supabaseAdmin }, { streamAndSave }] = await Promise.all([
+      import("@/integrations/supabase/client.server"),
+      import("@/lib/generate-tests.server"),
+    ]);
     const reservation = await supabaseAdmin.rpc("reserve_guest_conversion", {
       p_fingerprint: fingerprint,
       p_input: data.input,
       p_format: data.format,
     });
     if (reservation.error || !reservation.data) return quotaError(reservation.error?.message ?? "");
-    const { streamAndSave } = await import("@/lib/generate-tests.server");
     return streamAndSave(reservation.data, data.input, data.format, fingerprint, data.includeEdgeCases ?? false);
   });
+
+/** Lightweight warm-up so the server and generation module are loaded before the first Convert. */
+export const warmConversion = createServerFn({ method: "GET" }).handler(async () => {
+  await import("@/lib/generate-tests.server");
+  return { ok: true };
+});

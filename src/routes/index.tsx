@@ -32,7 +32,8 @@ import { CodeView } from "@/components/scenari/code-view";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
 import { useGroupRef, type Layout } from "react-resizable-panels";
 import { HistoryDrawer, type Conversion } from "@/components/scenari/history-drawer";
-import { convertAuthenticated, convertGuest, getAccountData } from "@/lib/conversions.functions";
+import { convertAuthenticated, convertGuest, getAccountData, warmConversion } from "@/lib/conversions.functions";
+import { loadOutputCache, saveOutputCache } from "@/lib/output-cache";
 import {
   EXAMPLE_INPUT,
   MAX_INPUT_LENGTH,
@@ -129,6 +130,22 @@ function Workspace() {
   const converting = useRef(false);
   // In-memory output cache keyed by trimmed input and target format.
   const cache = useRef(new Map<string, string>());
+  const [, setCacheReady] = useState(false);
+  useEffect(() => {
+    for (const [k, v] of loadOutputCache()) if (!cache.current.has(k)) cache.current.set(k, v);
+    setCacheReady(true);
+  }, []);
+  const warm = useServerFn(warmConversion);
+  const warmed = useRef(false);
+  const warmTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const prewarm = () => {
+    if (warmed.current) return;
+    clearTimeout(warmTimer.current);
+    warmTimer.current = setTimeout(() => {
+      warmed.current = true;
+      void warm().catch(() => undefined);
+    }, 300);
+  };
   const [edgeCases, setEdgeCases] = useState(false);
   const [pageCtx, setPageCtx] = useState({ baseUrl: "", domContext: "" });
   const [upgradeNote, setUpgradeNote] = useState<string | null>(null);
@@ -257,6 +274,7 @@ function Workspace() {
       }
       if (!result) throw new Error("INCOMPLETE");
       cache.current.set(cacheKey(submittedInput, submittedFormat, submittedEdges, submittedCtx), result.code);
+      saveOutputCache(cache.current);
       setOutput(result.code);
       setLastConverted(true);
       if (user) await queryClient.invalidateQueries({ queryKey: ["account", user.id] });
@@ -517,6 +535,7 @@ function Workspace() {
               placeholder="Acceptance criteria…"
               onChange={(event) => {
                 setInput(event.target.value);
+                prewarm();
                 setLastConverted(false);
               }}
               onScroll={(event) => {
@@ -755,6 +774,7 @@ function Workspace() {
               placeholder="Acceptance criteria…"
               onChange={(event) => {
                 setInput(event.target.value);
+                prewarm();
                 setLastConverted(false);
               }}
               onScroll={(event) => {
