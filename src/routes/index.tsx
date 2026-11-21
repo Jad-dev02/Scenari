@@ -735,7 +735,7 @@ function Workspace() {
               )}
             </span>
             {output && (
-              <span className="font-mono text-[10px] text-subtle">
+              <span className="line-count">
                 {output.split("\n").length} lines
               </span>
             )}
@@ -952,7 +952,7 @@ function Workspace() {
               )}
             </span>
             {output && (
-              <span className="font-mono text-[10px] text-subtle">
+              <span className="line-count">
                 {output.split("\n").length} lines
               </span>
             )}

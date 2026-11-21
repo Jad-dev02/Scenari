@@ -545,6 +545,34 @@ button {
 .input-pane .editor-footer svg {
   flex-shrink: 0;
 }
+/* Output line count: a crisp readable pill, not faint gray text. */
+.line-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border: 1px solid var(--structural-border);
+  border-radius: 999px;
+  background: var(--secondary);
+  color: var(--color-foreground);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+.line-count::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--accent-indigo);
+  flex-shrink: 0;
+}
+:root[data-theme="light"] .line-count {
+  color: oklch(0.28 0.006 286);
+}
 @container (width < 520px) {
   .input-pane .editor-footer {
     grid-template-columns: minmax(0, 1fr);
