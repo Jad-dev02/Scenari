@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { getCookie, setCookie, getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { TARGET_FORMATS, currentMonthlyUsage, validateInput } from "@/lib/scenari";
+import { BATCH_NOTE, TARGET_FORMATS, countStories, currentMonthlyUsage, validateInput } from "@/lib/scenari";
 
 const conversionInput = z.object({
   input: z.string().max(15_000),
@@ -66,6 +66,11 @@ export const convertAuthenticated = createServerFn({ method: "POST" })
   .handler(async ({ data, context }): Promise<ReadableStream<ConvertEvent>> => {
     const invalid = validateInput(data.input);
     if (invalid) return single({ type: "error", error: invalid });
+    // Multi-story batches are a Team feature; check the plan before reserving quota.
+    if (countStories(data.input) > 1) {
+      const tier = await context.supabase.from("profiles").select("plan_tier").eq("id", context.userId).maybeSingle();
+      if (tier.data?.plan_tier !== "team") return single({ type: "error", error: BATCH_NOTE, limit: "team" });
+    }
     // Quota reservation, plan lookup and module load run in parallel before AI work.
     const [reservation, profile, { streamAndSave }] = await Promise.all([
       context.supabase.rpc("reserve_conversion", { p_input: data.input, p_format: data.format }),
@@ -84,6 +89,7 @@ export const convertGuest = createServerFn({ method: "POST" })
   .handler(async ({ data }): Promise<ReadableStream<ConvertEvent>> => {
     const invalid = validateInput(data.input);
     if (invalid) return single({ type: "error", error: invalid });
+    if (countStories(data.input) > 1) return single({ type: "error", error: BATCH_NOTE, limit: "team" });
     let guestId = getCookie("scenari_guest");
     if (!guestId || !/^[a-f0-9-]{36}$/.test(guestId)) {
       guestId = crypto.randomUUID();

@@ -50,3 +50,10 @@ describe("TypeScript format filenames", () => {
     expect(filenameFor("cypress")).toBe("test_scenarios.cy.ts");
   });
 });
+
+import { countStories as count } from "@/lib/scenari";
+describe("countStories", () => {
+  it("treats one story as one", () => expect(count("As a user, I want to sign in\n1. Works")).toBe(1));
+  it("counts two As a blocks", () => expect(count("As a user, I want A\n\nAs an admin, I want B")).toBe(2));
+  it("counts --- separated stories", () => expect(count("Story one\n---\nStory two")).toBe(2));
+});

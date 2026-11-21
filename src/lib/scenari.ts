@@ -75,3 +75,13 @@ Acceptance criteria
 4. Email and password are required.
 5. The password is hidden by default.
 6. A user can sign out from their account menu.`;
+
+export const BATCH_NOTE = "Batch conversion of multiple stories is available on the Team plan.";
+
+/** Counts distinct user stories: "As a/an ..." lines, CSV "Test case N" rows, or "---" separated blocks. */
+export function countStories(input: string): number {
+  const asA = (input.match(/^\s*(?:[-*]\s*)?as an? \S/gim) ?? []).length;
+  const rows = (input.match(/^Test case \d+$/gm) ?? []).length;
+  const blocks = input.split(/^\s*-{3,}\s*$/m).filter((part) => part.trim()).length;
+  return Math.max(asA, rows, blocks);
+}

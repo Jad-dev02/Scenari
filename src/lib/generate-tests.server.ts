@@ -30,7 +30,7 @@ function pageContext(page?: { baseUrl?: string; domContext?: string }) {
 export type ConvertEvent =
   | { type: "delta"; text: string }
   | { type: "done"; id: string; code: string; createdAt: string }
-  | { type: "error"; error: string; limit?: "guest" | "monthly" };
+  | { type: "error"; error: string; limit?: "guest" | "monthly" | "team" };
 
 /** Strips a stray markdown fence if the model adds one. */
 function stripFences(text: string) {

@@ -42,6 +42,8 @@ import {
   TARGET_FORMATS,
   isTargetFormat,
   parseCsv,
+  countStories,
+  BATCH_NOTE,
   remainingConversions,
   validateInput,
   type TargetFormat,
@@ -152,7 +154,7 @@ function Workspace() {
   const ctxKey = (c: { baseUrl: string; domContext: string }) => `${c.baseUrl.trim()}\u0000${c.domContext.trim()}`;
   const cacheKey = (text: string, target: TargetFormat, edges: boolean = edgeCases, ctx = pageCtx) =>
     `${target}\u0000${edges ? 1 : 0}\u0000${ctxKey(ctx)}\u0000${text.trim()}`;
-  const upToDate = !loading && cache.current.has(cacheKey(input, format));
+  const upToDate = !loading && Boolean(output.trim()) && cache.current.has(cacheKey(input, format));
   const queryClient = useQueryClient();
   const convertUser = useServerFn(convertAuthenticated);
   const convertTrial = useServerFn(convertGuest);
@@ -223,6 +225,11 @@ function Workspace() {
 
   async function convert() {
     if (converting.current) return;
+    if (countStories(input) > 1 && account.data?.plan !== "team") {
+      setUpgradeNote(BATCH_NOTE);
+      setUpgradeOpen(true);
+      return;
+    }
     const cached = cache.current.get(cacheKey(input, format));
     if (cached !== undefined) {
       setOutput(cached);
@@ -268,6 +275,10 @@ function Workspace() {
             setGuestUsed(3);
             setAuthOpen(true);
           } else if (event.limit === "monthly") setUpgradeOpen(true);
+          else if (event.limit === "team") {
+            setUpgradeNote(BATCH_NOTE);
+            setUpgradeOpen(true);
+          }
           else toast.error(event.error);
           return;
         }
