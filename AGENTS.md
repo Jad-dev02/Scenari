@@ -35,10 +35,13 @@ use the editor.
 
 - Keep the working canvas at `/`; account and history are overlays so conversion context is preserved.
 - Run AI through TanStack server functions returning a ReadableStream of typed events from a server-only generation module, not Edge Functions; streaming shows code instantly and keeps one deployment with protected gateway credentials.
-- Reserve quota atomically in PostgreSQL before inference and complete or refund it through service-only functions; clients cannot edit plans or usage.
+- Reserve quota atomically in PostgreSQL through service-only functions after JWT, payload, entitlement and rolling user/IP burst checks; clients cannot invoke reservation RPCs or edit plans/usage because that bypasses server safeguards.
+- Encode user story, base URL and DOM as XML-delimited data under server-owned system instructions; why: pasted text must not escape data boundaries or override conversion rules.
 - Keep guest UI history in session state, with server-enforced guest reservations; authenticated history is owner-scoped in Cloud.
 - Validate Python and Gherkin with pure JavaScript parsers before saving or exporting; the production Worker cannot run a Python subprocess.
 - Keep UI identity transitions subscribed only at the root and query identity with getUser; ordinary token refreshes must not invalidate private data.
 - Keep workspace height bounded by the viewport with nonshrinking action bars; each editor owns its scrolling and output numbers share the code scroll surface to prevent drift.
 - Observe the Input pane with ResizeObserver to collapse its format selector below 520px, and use pane container queries for footer wrapping; why: divider dragging changes pane width independently of the viewport.
 - Billing uses the user's own Stripe account: checkout/portal are authenticated server functions and `/api/public/stripe-webhook` (signature-verified) is the only writer of `plan_tier` (free | pro | team, tier read from Checkout metadata); every non-free tier is unlimited; why: plan changes must come from Stripe, never the client.
+- Accept only live, signed, paid subscription Checkout events with matching owner metadata and explicit paid tiers; return 500 for failed entitlement writes so Stripe retries instead of silently losing updates.
+- Keep privileged billing helpers in server-only modules and owner reads on the authenticated client; why: exported server-function modules also enter the browser graph.

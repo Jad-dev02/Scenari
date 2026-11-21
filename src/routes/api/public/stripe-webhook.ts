@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import Stripe from "stripe";
-import { isPaidPlan } from "@/lib/plans";
+import { paidCheckoutTier } from "@/lib/stripe-checkout";
 
 export const Route = createFileRoute("/api/public/stripe-webhook")({
   server: {
@@ -23,21 +23,25 @@ export const Route = createFileRoute("/api/public/stripe-webhook")({
         } catch {
           return new Response("Invalid signature", { status: 400 });
         }
-        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        if (!event.livemode) return new Response("Live events required", { status: 400 });
         if (event.type === "checkout.session.completed") {
           const session = event.data.object;
           const customer = typeof session.customer === "string" ? session.customer : session.customer?.id;
-          if (session.mode === "subscription" && session.client_reference_id && customer) {
-            const tier = session.metadata?.["plan_tier"];
-            await supabaseAdmin
+          const tier = paidCheckoutTier(session);
+          if (tier && session.client_reference_id && customer) {
+            const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+            const updated = await supabaseAdmin
               .from("profiles")
-              .update({ plan_tier: isPaidPlan(tier) ? tier : "pro", stripe_customer_id: customer })
+              .update({ plan_tier: tier, stripe_customer_id: customer })
               .eq("id", session.client_reference_id);
+            if (updated.error) return new Response("Subscription update failed", { status: 500 });
           }
         } else if (event.type === "customer.subscription.deleted") {
           const sub = event.data.object;
           const customer = typeof sub.customer === "string" ? sub.customer : sub.customer.id;
-          await supabaseAdmin.from("profiles").update({ plan_tier: "free" }).eq("stripe_customer_id", customer);
+          const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+          const updated = await supabaseAdmin.from("profiles").update({ plan_tier: "free" }).eq("stripe_customer_id", customer);
+          if (updated.error) return new Response("Subscription update failed", { status: 500 });
         }
         return new Response("ok");
       },

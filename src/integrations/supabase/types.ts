@@ -14,6 +14,24 @@ export type Database = {
   }
   public: {
     Tables: {
+      conversion_request_windows: {
+        Row: {
+          requests: string[]
+          scope: string
+          updated_at: string
+        }
+        Insert: {
+          requests?: string[]
+          scope: string
+          updated_at?: string
+        }
+        Update: {
+          requests?: string[]
+          scope?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       conversions: {
         Row: {
           created_at: string
@@ -105,6 +123,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      check_conversion_burst: {
+        Args: { p_ip_hash?: string; p_user_id?: string }
+        Returns: undefined
+      }
       finish_conversion: {
         Args: {
           p_failed?: boolean
@@ -116,6 +138,10 @@ export type Database = {
       }
       reserve_conversion: {
         Args: { p_format: string; p_input: string }
+        Returns: string
+      }
+      reserve_conversion_for_user: {
+        Args: { p_format: string; p_input: string; p_user_id: string }
         Returns: string
       }
       reserve_guest_conversion: {

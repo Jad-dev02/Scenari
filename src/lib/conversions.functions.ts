@@ -1,17 +1,17 @@
 import { createServerFn } from "@tanstack/react-start";
-import { getCookie, setCookie, getRequest } from "@tanstack/react-start/server";
-import { z } from "zod";
+import { setResponseStatus } from "@tanstack/react-start/server";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { BATCH_NOTE, TARGET_FORMATS, countStories, currentMonthlyUsage, validateInput } from "@/lib/scenari";
+import { BATCH_NOTE, countStories, currentMonthlyUsage } from "@/lib/scenari";
+import { parseConversionInput, type ConversionInput } from "@/lib/conversion-input";
 
-const conversionInput = z.object({
-  input: z.string().max(15_000),
-  format: z.enum(TARGET_FORMATS),
-  includeEdgeCases: z.boolean().optional(),
-  baseUrl: z.string().max(500).optional(),
-  domContext: z.string().max(4000).optional(),
-});
-type ConversionInput = z.infer<typeof conversionInput>;
+function validateRequest(input: unknown): ConversionInput {
+  try {
+    return parseConversionInput(input);
+  } catch (error) {
+    setResponseStatus(400);
+    throw error;
+  }
+}
 import type { ConvertEvent } from "@/lib/generate-tests.server";
 
 function single(event: ConvertEvent): ReadableStream<ConvertEvent> {
@@ -62,21 +62,23 @@ export const getAccountData = createServerFn({ method: "POST" })
 
 export const convertAuthenticated = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: ConversionInput) => conversionInput.parse(input))
+  .inputValidator((input: ConversionInput) => input)
   .handler(async ({ data, context }): Promise<ReadableStream<ConvertEvent>> => {
-    const invalid = validateInput(data.input);
-    if (invalid) return single({ type: "error", error: invalid });
-    // Multi-story batches are a Team feature; check the plan before reserving quota.
-    if (countStories(data.input) > 1) {
-      const tier = await context.supabase.from("profiles").select("plan_tier").eq("id", context.userId).maybeSingle();
-      if (tier.data?.plan_tier !== "team") return single({ type: "error", error: BATCH_NOTE, limit: "team" });
-    }
-    // Quota reservation, plan lookup and module load run in parallel before AI work.
-    const [reservation, profile, { streamAndSave }] = await Promise.all([
-      context.supabase.rpc("reserve_conversion", { p_input: data.input, p_format: data.format }),
+    data = validateRequest(data);
+    const { enforceConversionBurst } = await import("@/lib/conversion-guard.server");
+    await enforceConversionBurst(context.userId);
+    const [profile, { supabaseAdmin }, { streamAndSave }] = await Promise.all([
       context.supabase.from("profiles").select("plan_tier").eq("id", context.userId).maybeSingle(),
+      import("@/integrations/supabase/client.server"),
       import("@/lib/generate-tests.server"),
     ]);
+    if (profile.error || !profile.data) {
+      setResponseStatus(503);
+      throw Object.assign(new Error("Your account could not be verified. Try again."), { statusCode: 503 });
+    }
+    if (countStories(data.input) > 1 && profile.data.plan_tier !== "team") return single({ type: "error", error: BATCH_NOTE, limit: "team" });
+    // Service-only reservation prevents direct client RPC calls bypassing Team and burst gates.
+    const reservation = await supabaseAdmin.rpc("reserve_conversion_for_user", { p_user_id: context.userId, p_input: data.input, p_format: data.format });
     if (reservation.error || !reservation.data) return quotaError(reservation.error?.message ?? "");
     // Page context is a paid feature; ignore it for free accounts.
     const paid = Boolean(profile.data?.plan_tier && profile.data.plan_tier !== "free");
@@ -85,29 +87,12 @@ export const convertAuthenticated = createServerFn({ method: "POST" })
   });
 
 export const convertGuest = createServerFn({ method: "POST" })
-  .inputValidator((input: ConversionInput) => conversionInput.parse(input))
+  .inputValidator((input: ConversionInput) => input)
   .handler(async ({ data }): Promise<ReadableStream<ConvertEvent>> => {
-    const invalid = validateInput(data.input);
-    if (invalid) return single({ type: "error", error: invalid });
+    data = validateRequest(data);
+    const { enforceConversionBurst } = await import("@/lib/conversion-guard.server");
+    const fingerprint = await enforceConversionBurst();
     if (countStories(data.input) > 1) return single({ type: "error", error: BATCH_NOTE, limit: "team" });
-    let guestId = getCookie("scenari_guest");
-    if (!guestId || !/^[a-f0-9-]{36}$/.test(guestId)) {
-      guestId = crypto.randomUUID();
-      setCookie("scenari_guest", guestId, {
-        httpOnly: true,
-        sameSite: "strict",
-        secure: new URL(getRequest().url).protocol === "https:",
-        path: "/",
-        maxAge: 60 * 60 * 24 * 30,
-      });
-    }
-    // Cloudflare supplies this trusted header. Cookie identity is the local-development fallback.
-    const address = getRequest().headers.get("cf-connecting-ip");
-    const identity = address ? `scenari:ip:${address}` : `scenari:guest:${guestId}`;
-    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(identity));
-    const fingerprint = Array.from(new Uint8Array(digest), (value) =>
-      value.toString(16).padStart(2, "0"),
-    ).join("");
     // Guest AI is intentionally public, but a server-held guest quota gates privileged writes.
     const [{ supabaseAdmin }, { streamAndSave }] = await Promise.all([
       import("@/integrations/supabase/client.server"),

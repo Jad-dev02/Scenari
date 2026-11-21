@@ -26,9 +26,9 @@ describe("Scenari conversion rules", () => {
     expect(validateInput("")).not.toBeNull();
     expect(validateInput(" \n\t")).not.toBeNull();
   });
-  it("accepts exactly 15000 characters and rejects 15001", () => {
-    expect(validateInput("a".repeat(15000))).toBeNull();
-    expect(validateInput("a".repeat(15001))).not.toBeNull();
+  it("accepts exactly 12000 characters and rejects 12001", () => {
+    expect(validateInput("a".repeat(12000))).toBeNull();
+    expect(validateInput("a".repeat(12001))).not.toBeNull();
   });
   it("parses CSV matrices including quoted commas and multiline cells", () => {
     expect(parseCsv('Scenario,Expected\n"Sign in, valid","Workspace\nopens"')).toBe(

@@ -1,5 +1,10 @@
 # Scenari
 
+- [x] Audit and harden database grants, owner-only reads, and server-only quota reservations.
+- [x] Reject oversized conversion data and isolate untrusted AI inputs.
+- [x] Add approved database-backed 15-per-minute user/IP burst protection.
+- [x] Verify webhook signatures, browser secret boundaries, and denied-access requests.
+
 - [x] Adapt the format selector and footer controls to the Input pane's actual width.
 
 - [x] Rechecked the re-uploaded brief; it matches the original scope.

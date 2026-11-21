@@ -12,31 +12,16 @@ const checkoutInput = (data: unknown) => {
   return { ...originInput(data), plan: (isPaidPlan(plan) ? plan : "pro") as PaidPlan };
 };
 
-async function customerFor(userId: string, email: string | undefined) {
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { getStripe } = await import("@/lib/stripe.server");
-  const { data } = await supabaseAdmin
-    .from("profiles")
-    .select("stripe_customer_id")
-    .eq("id", userId)
-    .single();
-  if (data?.stripe_customer_id) return data.stripe_customer_id;
-  const customer = await getStripe().customers.create({
-    ...(email ? { email } : {}),
-    metadata: { user_id: userId },
-  });
-  await supabaseAdmin.from("profiles").update({ stripe_customer_id: customer.id }).eq("id", userId);
-  return customer.id;
-}
-
 export const createCheckout = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(checkoutInput)
   .handler(async ({ context, data }) => {
-    const { getStripe, PRICE_IDS } = await import("@/lib/stripe.server");
+    const { getStripe, PRICE_IDS, createStripeCustomer } = await import("@/lib/stripe.server");
     const email = typeof context.claims["email"] === "string" ? context.claims["email"] : undefined;
     try {
-      const customer = await customerFor(context.userId, email);
+      const profile = await context.supabase.from("profiles").select("stripe_customer_id").eq("id", context.userId).single();
+      if (profile.error) throw new Error("Billing account could not be loaded.");
+      const customer = profile.data.stripe_customer_id ?? await createStripeCustomer(context.userId, email);
       const base = safeOrigin(data.origin, CUSTOM_DOMAINS);
       const session = await getStripe().checkout.sessions.create({
         mode: "subscription",
@@ -50,7 +35,7 @@ export const createCheckout = createServerFn({ method: "POST" })
       });
       return { url: session.url };
     } catch (error) {
-      console.error("[create-checkout]", error);
+      console.error("[create-checkout]", { failed: true });
       return { url: null, error: "Checkout could not start. Try again." };
     }
   });
@@ -62,13 +47,13 @@ export const createPortal = createServerFn({ method: "POST" })
   .inputValidator(originInput)
   .handler(async ({ context, data }) => {
     const { getStripe } = await import("@/lib/stripe.server");
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     try {
-      const { data: profile } = await supabaseAdmin
+      const { data: profile, error: profileError } = await context.supabase
         .from("profiles")
         .select("stripe_customer_id")
         .eq("id", context.userId)
         .single();
+      if (profileError) throw new Error("Billing account could not be loaded.");
       const customerId = profile?.stripe_customer_id;
       if (!customerId) return { url: null, status: 404, error: NO_SUBSCRIPTION_MESSAGE };
       // A stored customer from test mode does not exist in live mode; retrieving it throws.
@@ -80,7 +65,7 @@ export const createPortal = createServerFn({ method: "POST" })
       });
       return { url: session.url };
     } catch (error) {
-      console.error("[customer-portal]", error);
+      console.error("[customer-portal]", { failed: true });
       const message = error instanceof Error ? error.message : "Billing could not open. Try again.";
       const missing = /no such customer/i.test(message);
       return {

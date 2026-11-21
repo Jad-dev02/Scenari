@@ -35,13 +35,13 @@ export const FORMAT_INFO: Record<
   selenium_java: { label: "Selenium", sub: "(Java)", short: "Java · Selenium", filename: "TestScenarios.java", language: "java", prompt: "Java Selenium WebDriver", accent: "teal" },
   gherkin: { label: "Gherkin", short: "Gherkin · .feature", filename: "scenarios.feature", language: "gherkin", prompt: "Gherkin", accent: "amber" },
 };
-export const MAX_INPUT_LENGTH = 15_000;
+export const MAX_INPUT_LENGTH = 12_000;
 export const GUEST_LIMIT = 3;
 export const FREE_MONTHLY_LIMIT = 5;
 
 export function validateInput(input: string): string | null {
   if (!input.trim()) return "Add acceptance criteria to convert.";
-  if (input.length > MAX_INPUT_LENGTH) return "Keep your input under 15,001 characters.";
+  if (input.length > MAX_INPUT_LENGTH) return "Keep your input to 12,000 characters or fewer.";
   return null;
 }
 

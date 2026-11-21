@@ -36,6 +36,20 @@
       "when": 1795270229419,
       "tag": "0004_add_enterprise_formats",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795276157178,
+      "tag": "0005_harden_conversion_permissions_and_burst_limits",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795276234774,
+      "tag": "0006_allow_guest_burst_checks_without_user_id",
+      "breakpoints": true
     }
   ]
 }

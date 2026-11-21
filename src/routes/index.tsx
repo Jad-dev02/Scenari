@@ -328,7 +328,7 @@ function Workspace() {
     try {
       const contents = await file.text();
       if (contents.length > MAX_INPUT_LENGTH) {
-        toast.error("Keep your input under 15,001 characters.");
+        toast.error("Keep your input to 12,000 characters or fewer.");
         return;
       }
       const text = parseCsv(contents);
