@@ -1,6 +1,16 @@
 import Papa from "papaparse";
 
-export const TARGET_FORMATS = ["playwright", "playwright_ts", "cypress", "gherkin"] as const;
+export const TARGET_FORMATS = [
+  "playwright",
+  "playwright_ts",
+  "cypress",
+  "gherkin",
+  "playwright_csharp",
+  "playwright_java",
+  "selenium_java",
+] as const;
+export const PRIMARY_FORMATS = ["playwright", "playwright_ts", "cypress", "gherkin"] as const;
+export const MORE_FORMATS = ["playwright_csharp", "playwright_java", "selenium_java"] as const;
 export type TargetFormat = (typeof TARGET_FORMATS)[number];
 export function isTargetFormat(value: unknown): value is TargetFormat {
   return typeof value === "string" && (TARGET_FORMATS as readonly string[]).includes(value);
@@ -14,12 +24,15 @@ export const FORMAT_INFO: Record<
     filename: string;
     language: string;
     prompt: string;
-    accent: "sky" | "indigo" | "emerald" | "amber";
+    accent: "sky" | "indigo" | "emerald" | "amber" | "violet" | "orange" | "teal";
   }
 > = {
   playwright: { label: "Playwright", sub: "(Python)", short: "Python · Playwright", filename: "test_scenarios.py", language: "python", prompt: "Python Playwright", accent: "sky" },
   playwright_ts: { label: "Playwright", sub: "(TS)", short: "TypeScript · Playwright", filename: "test_scenarios.spec.ts", language: "typescript", prompt: "TypeScript Playwright Test", accent: "indigo" },
   cypress: { label: "Cypress", sub: "(TS)", short: "TypeScript · Cypress", filename: "test_scenarios.cy.ts", language: "typescript", prompt: "TypeScript Cypress", accent: "emerald" },
+  playwright_csharp: { label: "Playwright", sub: "(C#)", short: "C# · Playwright", filename: "TestScenarios.cs", language: "csharp", prompt: "C# Playwright", accent: "violet" },
+  playwright_java: { label: "Playwright", sub: "(Java)", short: "Java · Playwright", filename: "TestScenarios.java", language: "java", prompt: "Java Playwright", accent: "orange" },
+  selenium_java: { label: "Selenium", sub: "(Java)", short: "Java · Selenium", filename: "TestScenarios.java", language: "java", prompt: "Java Selenium WebDriver", accent: "teal" },
   gherkin: { label: "Gherkin", short: "Gherkin · .feature", filename: "scenarios.feature", language: "gherkin", prompt: "Gherkin", accent: "amber" },
 };
 export const MAX_INPUT_LENGTH = 15_000;

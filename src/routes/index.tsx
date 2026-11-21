@@ -27,6 +27,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { AuthDialog } from "@/components/scenari/auth-dialog";
 import { UpgradeDialog } from "@/components/scenari/upgrade-dialog";
+import { FormatSwitch } from "@/components/scenari/format-switch";
 import { PageContext } from "@/components/scenari/page-context";
 import { CodeView } from "@/components/scenari/code-view";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
@@ -515,24 +516,7 @@ function Workspace() {
               <FileText size={14} />
               Input
             </span>
-            <div className="format-switch" role="group" aria-label="Target format">
-              {TARGET_FORMATS.map((value) => (
-                <Button
-                  key={value}
-                  variant="ghost"
-                  aria-pressed={format === value}
-                  disabled={loading}
-                  data-accent={FORMAT_INFO[value].accent}
-                  onClick={() => setFormat(value)}
-                >
-                  <span className="format-dot" aria-hidden="true" />
-                  {FORMAT_INFO[value].label}
-                  {FORMAT_INFO[value].sub && (
-                    <span className="text-muted-foreground">{FORMAT_INFO[value].sub}</span>
-                  )}
-                </Button>
-              ))}
-            </div>
+            <FormatSwitch format={format} disabled={loading} onChange={setFormat} />
           </div>
           <div className="editor-body">
             <div className="line-gutter" aria-hidden="true">
@@ -754,24 +738,7 @@ function Workspace() {
               <FileText size={14} />
               Input
             </span>
-            <div className="format-switch" role="group" aria-label="Target format">
-              {TARGET_FORMATS.map((value) => (
-                <Button
-                  key={value}
-                  variant="ghost"
-                  aria-pressed={format === value}
-                  disabled={loading}
-                  data-accent={FORMAT_INFO[value].accent}
-                  onClick={() => setFormat(value)}
-                >
-                  <span className="format-dot" aria-hidden="true" />
-                  {FORMAT_INFO[value].label}
-                  {FORMAT_INFO[value].sub && (
-                    <span className="text-muted-foreground">{FORMAT_INFO[value].sub}</span>
-                  )}
-                </Button>
-              ))}
-            </div>
+            <FormatSwitch format={format} disabled={loading} onChange={setFormat} />
           </div>
           <div className="editor-body">
             <div className="line-gutter" aria-hidden="true">

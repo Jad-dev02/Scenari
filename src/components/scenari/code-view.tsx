@@ -3,6 +3,9 @@ import Prism from "prismjs";
 import "prismjs/components/prism-python";
 import "prismjs/components/prism-gherkin";
 import "prismjs/components/prism-typescript";
+import "prismjs/components/prism-clike";
+import "prismjs/components/prism-csharp";
+import "prismjs/components/prism-java";
 import { Code2, Loader2 } from "lucide-react";
 import { FORMAT_INFO, type TargetFormat } from "@/lib/scenari";
 

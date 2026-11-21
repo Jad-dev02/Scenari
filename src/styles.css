@@ -204,6 +204,7 @@
   --accent-teal: oklch(0.71 0.13 182);
   --accent-amber: oklch(0.78 0.16 72);
   --accent-rose: oklch(0.72 0.17 12);
+  --accent-orange: oklch(0.72 0.17 50);
   --edge-ink: oklch(0.9 0.075 85);
   --gradient-brand: linear-gradient(135deg, var(--accent-indigo), var(--accent-violet));
   --brand-foreground: oklch(0.99 0 0);
@@ -231,6 +232,7 @@
   --accent-teal: oklch(0.55 0.11 182);
   --accent-amber: oklch(0.62 0.15 72);
   --accent-rose: oklch(0.58 0.2 15);
+  --accent-orange: oklch(0.6 0.17 48);
   --edge-ink: oklch(0.46 0.12 65);
   --gradient-brand: linear-gradient(135deg, var(--accent-indigo), var(--accent-violet));
   --brand-foreground: oklch(0.99 0 0);
@@ -376,6 +378,15 @@ button {
 }
 .format-switch button[data-accent="amber"] {
   --pill-accent: var(--accent-amber);
+}
+.format-switch button[data-accent="violet"] {
+  --pill-accent: var(--accent-violet);
+}
+.format-switch button[data-accent="orange"] {
+  --pill-accent: var(--accent-orange);
+}
+.format-switch button[data-accent="teal"] {
+  --pill-accent: var(--accent-teal);
 }
 .format-dot {
   width: 5px;
@@ -1054,3 +1065,14 @@ button {
   border-radius: 100px;
   background: linear-gradient(135deg, var(--accent-emerald), var(--accent-indigo));
 }
+
+.format-more-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 100%;
+  background: var(--pill-accent);
+}
+.format-item-accent { display: inline-flex; }
+.format-item-accent[data-accent="violet"] { --pill-accent: var(--accent-violet); }
+.format-item-accent[data-accent="orange"] { --pill-accent: var(--accent-orange); }
+.format-item-accent[data-accent="teal"] { --pill-accent: var(--accent-teal); }

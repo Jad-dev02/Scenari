@@ -41,3 +41,10 @@ describe("TypeScript validation", () => {
     expect(validateGeneratedCode('describe("x", () => {\n  it("y", () => {\n    cy.visit("/");\n  });\n});\n', "cypress")).toBe(true);
   });
 });
+
+describe("enterprise formats", () => {
+  it("accepts NUnit Playwright C#", () =>
+    expect(validateGeneratedCode('using Microsoft.Playwright;\nusing NUnit.Framework;\npublic class TestScenarios : PageTest {\n  [Test]\n  public async Task Opens() { await Page.GotoAsync("/"); }\n}\n', "playwright_csharp")).toBe(true));
+  it("rejects unbalanced Java", () =>
+    expect(validateGeneratedCode("import org.junit.jupiter.api.*;\nimport org.openqa.selenium.*;\npublic class TestScenarios {\n  @Test void a() {\n}\n", "selenium_java")).toBe(false));
+});

@@ -29,6 +29,13 @@
       "when": 1795194562806,
       "tag": "0003_conversions_ts_formats_check",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795270229419,
+      "tag": "0004_add_enterprise_formats",
+      "breakpoints": true
     }
   ]
 }
