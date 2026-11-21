@@ -309,6 +309,8 @@ button {
   border-right: 0;
 }
 .pane-divider {
+  position: relative;
+  z-index: 2;
   width: 1px;
   background: var(--border);
   cursor: col-resize;
@@ -330,7 +332,28 @@ button {
   flex-direction: column;
 }
 .input-pane {
+  container-type: inline-size;
   border-right: 1px solid var(--border);
+}
+.input-pane .pane-header {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+}
+.input-pane .pane-label {
+  min-width: 0;
+}
+.input-pane .format-switch {
+  min-width: 0;
+  justify-self: end;
+  max-width: 100%;
+}
+.input-pane .format-switch-compact {
+  overflow: hidden;
+}
+.input-pane .format-switch-compact button {
+  min-width: 0;
+  max-width: 100%;
+  font-size: 11px;
 }
 .pane-header {
   height: 57px;
@@ -460,14 +483,38 @@ button {
   padding-top: 26px;
 }
 .editor-footer {
-  height: 69px;
+  min-height: 69px;
   flex-shrink: 0;
   border-top: 1px solid var(--border);
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 0 22px;
+  padding: 10px 22px;
+}
+.input-pane .editor-footer > div {
+  min-width: 0;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.input-pane .editor-footer button,
+.input-pane .editor-footer svg {
+  flex-shrink: 0;
+}
+@container (width < 520px) {
+  .input-pane .editor-footer {
+    grid-template-columns: minmax(0, 1fr);
+    height: auto;
+    padding: 8px 12px;
+    gap: 8px;
+  }
+  .input-pane .editor-footer > div > span {
+    display: none;
+  }
+  .input-pane .editor-footer .convert-button {
+    justify-self: end;
+  }
 }
 .convert-button {
   min-width: 123px;
@@ -711,8 +758,8 @@ button {
     padding: 0 8px;
   }
   .editor-footer {
-    padding: 0 16px;
-    height: 61px;
+    padding: 8px 16px;
+    min-height: 61px;
   }
   .workspace-footer {
     padding: 0 14px;
@@ -1073,6 +1120,10 @@ button {
   background: var(--pill-accent);
 }
 .format-item-accent { display: inline-flex; }
+.format-item-accent[data-accent="sky"] { --pill-accent: var(--accent-sky); }
+.format-item-accent[data-accent="indigo"] { --pill-accent: var(--accent-indigo); }
+.format-item-accent[data-accent="emerald"] { --pill-accent: var(--accent-emerald); }
+.format-item-accent[data-accent="amber"] { --pill-accent: var(--accent-amber); }
 .format-item-accent[data-accent="violet"] { --pill-accent: var(--accent-violet); }
 .format-item-accent[data-accent="orange"] { --pill-accent: var(--accent-orange); }
 .format-item-accent[data-accent="teal"] { --pill-accent: var(--accent-teal); }

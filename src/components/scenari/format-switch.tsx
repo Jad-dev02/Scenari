@@ -1,4 +1,5 @@
-import { ChevronDown } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Check, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -6,7 +7,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { FORMAT_INFO, MORE_FORMATS, PRIMARY_FORMATS, type TargetFormat } from "@/lib/scenari";
+import { FORMAT_INFO, MORE_FORMATS, PRIMARY_FORMATS, TARGET_FORMATS, type TargetFormat } from "@/lib/scenari";
 
 export function FormatSwitch({
   format,
@@ -17,10 +18,21 @@ export function FormatSwitch({
   disabled: boolean;
   onChange: (format: TargetFormat) => void;
 }) {
+  const container = useRef<HTMLDivElement>(null);
+  const [compact, setCompact] = useState(true);
+  useEffect(() => {
+    const pane = container.current?.closest(".input-pane");
+    if (!pane) return;
+    const update = () => setCompact(pane.getBoundingClientRect().width < 520);
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(pane);
+    return () => observer.disconnect();
+  }, []);
   const extra = (MORE_FORMATS as readonly TargetFormat[]).includes(format) ? FORMAT_INFO[format] : null;
   return (
-    <div className="format-switch" role="group" aria-label="Target format">
-      {PRIMARY_FORMATS.map((value) => (
+    <div ref={container} className={`format-switch ${compact ? "format-switch-compact" : ""}`} role="group" aria-label="Target format">
+      {!compact && PRIMARY_FORMATS.map((value) => (
         <Button
           key={value}
           variant="ghost"
@@ -38,12 +50,17 @@ export function FormatSwitch({
         <DropdownMenuTrigger asChild>
           <Button
             variant="ghost"
-            aria-pressed={Boolean(extra)}
+            aria-pressed={compact || Boolean(extra)}
             disabled={disabled}
-            data-accent={extra?.accent ?? "indigo"}
-            aria-label="More formats"
+            data-accent={compact ? FORMAT_INFO[format].accent : extra?.accent ?? "indigo"}
+            aria-label={compact ? `Target format: ${FORMAT_INFO[format].label}${FORMAT_INFO[format].sub ? ` ${FORMAT_INFO[format].sub}` : ""}` : "More formats"}
           >
-            {extra ? (
+            {compact ? (
+              <>
+                <span className="format-dot" aria-hidden="true" />
+                <span className="min-w-0 truncate">{FORMAT_INFO[format].label} {FORMAT_INFO[format].sub}</span>
+              </>
+            ) : extra ? (
               <>
                 <span className="format-dot" aria-hidden="true" />
                 {extra.label}
@@ -52,11 +69,11 @@ export function FormatSwitch({
             ) : (
               "More"
             )}
-            <ChevronDown size={12} className="opacity-60" />
+            <ChevronDown size={12} className="shrink-0 opacity-60" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="min-w-44">
-          {MORE_FORMATS.map((value) => (
+          {(compact ? TARGET_FORMATS : MORE_FORMATS).map((value) => (
             <DropdownMenuItem
               key={value}
               className="format-switch-item gap-2 text-xs"
@@ -66,6 +83,7 @@ export function FormatSwitch({
                 <span className="format-more-dot" />
               </span>
               {FORMAT_INFO[value].label} <span className="text-muted-foreground">{FORMAT_INFO[value].sub}</span>
+              {format === value && <Check size={13} className="ml-auto shrink-0 text-foreground" aria-label="Selected" />}
             </DropdownMenuItem>
           ))}
         </DropdownMenuContent>

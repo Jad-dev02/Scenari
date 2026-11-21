@@ -1,5 +1,7 @@
 # Scenari
 
+- [x] Adapt the format selector and footer controls to the Input pane's actual width.
+
 - [x] Rechecked the re-uploaded brief; it matches the original scope.
 - [x] Build the dark/light single-screen editor, CSV input, highlighted output, and exports.
 - [x] Add email accounts, password recovery, and private conversion history.
