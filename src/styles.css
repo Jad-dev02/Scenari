@@ -203,6 +203,7 @@
   --accent-emerald: oklch(0.7 0.16 162);
   --accent-teal: oklch(0.71 0.13 182);
   --accent-amber: oklch(0.78 0.16 72);
+  --accent-rose: oklch(0.72 0.17 12);
   --edge-ink: oklch(0.9 0.075 85);
   --gradient-brand: linear-gradient(135deg, var(--accent-indigo), var(--accent-violet));
   --brand-foreground: oklch(0.99 0 0);
@@ -229,6 +230,7 @@
   --accent-emerald: oklch(0.53 0.14 162);
   --accent-teal: oklch(0.55 0.11 182);
   --accent-amber: oklch(0.62 0.15 72);
+  --accent-rose: oklch(0.58 0.2 15);
   --edge-ink: oklch(0.46 0.12 65);
   --gradient-brand: linear-gradient(135deg, var(--accent-indigo), var(--accent-violet));
   --brand-foreground: oklch(0.99 0 0);
@@ -1004,4 +1006,51 @@ button {
   color: color-mix(in oklch, var(--accent-emerald) 62%, var(--foreground));
   background: color-mix(in oklch, var(--accent-emerald) 9%, transparent);
   border-color: color-mix(in oklch, var(--accent-violet) 40%, transparent);
+}
+
+.quota-pill {
+  --q: var(--accent-indigo);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 10px;
+  border-radius: 100px;
+  border: 1px solid color-mix(in oklch, var(--q) 35%, transparent);
+  background: color-mix(in oklch, var(--q) 8%, transparent);
+  color: var(--foreground);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 16px;
+  white-space: nowrap;
+}
+.quota-pill[data-state="low"] { --q: var(--accent-amber); color: var(--edge-ink); }
+.quota-pill[data-state="empty"] {
+  --q: var(--accent-rose);
+  background: color-mix(in oklch, var(--q) 15%, transparent);
+  border-color: color-mix(in oklch, var(--q) 45%, transparent);
+  color: color-mix(in oklch, var(--q) 75%, var(--foreground));
+  cursor: pointer;
+  transition: border-color 150ms, box-shadow 150ms;
+}
+.quota-pill[data-state="empty"]:hover {
+  border-color: color-mix(in oklch, var(--q) 75%, transparent);
+  box-shadow: 0 0 10px color-mix(in oklch, var(--q) 25%, transparent);
+}
+.quota-pill[data-state="unlimited"] {
+  --q: var(--accent-emerald);
+  border-color: color-mix(in oklch, var(--accent-indigo) 35%, transparent);
+}
+.quota-bar { display: inline-flex; gap: 2px; }
+.quota-bar > span {
+  width: 6px;
+  height: 6px;
+  border-radius: 2px;
+  background: color-mix(in oklch, var(--foreground) 14%, transparent);
+}
+.quota-bar > span[data-on="true"] { background: var(--q); }
+.quota-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 100px;
+  background: linear-gradient(135deg, var(--accent-emerald), var(--accent-indigo));
 }

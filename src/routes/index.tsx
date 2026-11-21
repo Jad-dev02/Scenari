@@ -966,9 +966,46 @@ function Workspace() {
           <span className="status-dot" />
           {loading ? "Converting" : "Ready"}
         </span>
-        <span>
-          {isPro ? "Unlimited conversions" : user ? `${remaining} / 5 conversions this month` : `${remaining} / 3 guest conversions`}
-        </span>
+        {isPro ? (
+          <span className="quota-pill" data-state="unlimited">
+            <span className="quota-dot" />
+            Unlimited conversions
+          </span>
+        ) : (
+          (() => {
+            const total = user ? 5 : 3;
+            const state = remaining <= 0 ? "empty" : remaining === 1 ? "low" : "ok";
+            const body = (
+              <>
+                <span className="quota-bar" aria-hidden="true">
+                  {Array.from({ length: total }, (_, i) => (
+                    <span key={i} data-on={i < remaining} />
+                  ))}
+                </span>
+                <span>
+                  <b className="font-semibold tabular-nums">
+                    {remaining} / {total}
+                  </b>{" "}
+                  {user ? "conversions this month" : "guest conversions"}
+                </span>
+              </>
+            );
+            return state === "empty" ? (
+              <button
+                type="button"
+                className="quota-pill"
+                data-state={state}
+                onClick={() => (user ? setUpgradeOpen(true) : setAuthOpen(true))}
+              >
+                {body}
+              </button>
+            ) : (
+              <span className="quota-pill" data-state={state}>
+                {body}
+              </span>
+            );
+          })()
+        )}
       </footer>
       <input
         ref={fileInput}
