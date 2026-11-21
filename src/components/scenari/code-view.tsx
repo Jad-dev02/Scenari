@@ -13,17 +13,30 @@ export function CodeView({
   code,
   format,
   loading,
+  wrap = false,
 }: {
   code: string;
   format: TargetFormat;
   loading: boolean;
+  wrap?: boolean;
 }) {
-  const highlighted = useMemo(() => {
+  const lines = useMemo(() => {
     const language = FORMAT_INFO[format].language;
     const grammar = Prism.languages[language];
-    return grammar
-      ? Prism.highlight(code, grammar, language)
-      : code.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+    const rows: { text: string; classes: string }[][] = [[]];
+    function append(value: string | Prism.Token | (string | Prism.Token)[], classes = "") {
+      if (Array.isArray(value)) { value.forEach((part) => append(part, classes)); return; }
+      if (typeof value !== "string") {
+        append(value.content, `${classes} token ${value.type}`);
+        return;
+      }
+      value.split("\n").forEach((text, index) => {
+        if (index) rows.push([]);
+        rows.at(-1)?.push({ text, classes });
+      });
+    }
+    append(grammar ? Prism.tokenize(code, grammar) : code);
+    return rows;
   }, [code, format]);
   if (!code)
     return (
@@ -39,15 +52,14 @@ export function CodeView({
       </div>
     );
   return (
-    <div className="code-scroll" aria-busy={loading}>
+    <div className={`code-scroll ${wrap ? "code-wrapped" : ""}`} aria-busy={loading}>
       <div className="code-content">
-        <div className="line-gutter" aria-hidden="true">
-          {code.split("\n").map((_, i) => (
-            <div key={i}>{i + 1}</div>
-          ))}
-        </div>
         <pre className="code-view">
-          <code data-testid="generated-code" dangerouslySetInnerHTML={{ __html: highlighted }} />
+          <code data-testid="generated-code">{lines.map((parts, index) => (
+            <span className="code-line" data-line={index + 1} key={index}>
+              <span className="code-line-text">{parts.map((part, i) => <span key={i} className={part.classes}>{part.text}</span>)}{index < lines.length - 1 ? "\n" : ""}</span>
+            </span>
+          ))}</code>
         </pre>
       </div>
     </div>

@@ -1,5 +1,9 @@
 # Scenari
 
+- [x] Strengthen workspace dividers and add a visible drag grip.
+- [x] Add remembered code wrapping and full-width Output expansion.
+- [x] Collapse the format bar based on actual fit and verify narrow layouts.
+
 - [x] Audit and harden database grants, owner-only reads, and server-only quota reservations.
 - [x] Reject oversized conversion data and isolate untrusted AI inputs.
 - [x] Add approved database-backed 15-per-minute user/IP burst protection.

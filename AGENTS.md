@@ -41,7 +41,8 @@ use the editor.
 - Validate Python and Gherkin with pure JavaScript parsers before saving or exporting; the production Worker cannot run a Python subprocess.
 - Keep UI identity transitions subscribed only at the root and query identity with getUser; ordinary token refreshes must not invalidate private data.
 - Keep workspace height bounded by the viewport with nonshrinking action bars; each editor owns its scrolling and output numbers share the code scroll surface to prevent drift.
-- Observe the Input pane with ResizeObserver to collapse its format selector below 520px, and use pane container queries for footer wrapping; why: divider dragging changes pane width independently of the viewport.
+- Observe the Input pane and a hidden full format-bar measurement with ResizeObserver, collapsing whenever the header lacks comfortable space; use pane container queries for footer wrapping because dragging changes pane width independently of the viewport.
+- Render code as tokenized logical rows with row-owned number gutters so soft wrapping preserves syntax highlighting and number alignment; remember wrapping locally and expand Output through collapsible panels without losing editor state.
 - Billing uses the user's own Stripe account: checkout/portal are authenticated server functions and `/api/public/stripe-webhook` (signature-verified) is the only writer of `plan_tier` (free | pro | team, tier read from Checkout metadata); every non-free tier is unlimited; why: plan changes must come from Stripe, never the client.
 - Accept only live, signed, paid subscription Checkout events with matching owner metadata and explicit paid tiers; return 500 for failed entitlement writes so Stripe retries instead of silently losing updates.
 - Keep privileged billing helpers in server-only modules and owner reads on the authenticated client; why: exported server-function modules also enter the browser graph.

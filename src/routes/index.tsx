@@ -30,6 +30,7 @@ import { UpgradeDialog } from "@/components/scenari/upgrade-dialog";
 import { FormatSwitch } from "@/components/scenari/format-switch";
 import { PageContext } from "@/components/scenari/page-context";
 import { CodeView } from "@/components/scenari/code-view";
+import { OutputControls } from "@/components/scenari/output-controls";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
 import { useGroupRef, type Layout } from "react-resizable-panels";
 import { HistoryDrawer, type Conversion } from "@/components/scenari/history-drawer";
@@ -105,6 +106,25 @@ function Workspace() {
   const splitRef = useGroupRef();
   const [desktop, setDesktop] = useState(false);
   const [savedSplit, setSavedSplit] = useState<Layout | undefined>(undefined);
+  const [outputExpanded, setOutputExpanded] = useState(false);
+  const [wordWrap, setWordWrap] = useState(false);
+  useEffect(() => {
+    try { setWordWrap(window.localStorage.getItem("scenari-word-wrap") === "true"); } catch { /* Storage may be unavailable. */ }
+  }, []);
+  useEffect(() => {
+    if (desktop && outputExpanded) splitRef.current?.setLayout({ input: 0, output: 100 });
+  }, [desktop, outputExpanded, splitRef]);
+  function toggleOutput() {
+    const next = !outputExpanded;
+    setOutputExpanded(next);
+    if (desktop) splitRef.current?.setLayout(next ? { input: 0, output: 100 } : { input: 50, output: 50 });
+  }
+  function toggleWrap() {
+    setWordWrap((value) => {
+      try { window.localStorage.setItem("scenari-word-wrap", String(!value)); } catch { /* Keep the current-session setting. */ }
+      return !value;
+    });
+  }
   useEffect(() => {
     setSavedSplit(readSplit());
     const query = window.matchMedia("(min-width: 641px)");
@@ -490,16 +510,18 @@ function Workspace() {
         </nav>
       </header>
       {desktop ? (
-        <main className="workspace workspace-split">
+        <main className={`workspace workspace-split ${outputExpanded ? "output-expanded" : ""}`}>
           <ResizablePanelGroup
             orientation="horizontal"
             groupRef={splitRef}
             defaultLayout={savedSplit}
-            onLayoutChanged={(layout) =>
-              window.localStorage.setItem(SPLIT_KEY, JSON.stringify(layout))
-            }
+            onLayoutChanged={(layout) => {
+              if (!outputExpanded && (layout['input'] ?? 0) >= 25) {
+                try { window.localStorage.setItem(SPLIT_KEY, JSON.stringify(layout)); } catch { /* Keep the current-session split. */ }
+              }
+            }}
           >
-            <ResizablePanel id="input" defaultSize="50%" minSize="25%">
+            <ResizablePanel id="input" defaultSize="50%" minSize="25%" collapsible collapsedSize="0%">
         <section
           className={`pane input-pane ${dragging ? "drag-active" : ""}`}
           aria-label="Input"
@@ -653,6 +675,7 @@ function Workspace() {
         </section>
             </ResizablePanel>
             <ResizableHandle
+              withHandle
               className="pane-divider"
               onDoubleClick={() => splitRef.current?.setLayout({ input: 50, output: 50 })}
             />
@@ -686,10 +709,11 @@ function Workspace() {
               >
                 <Download size={15} />
               </Button>
+              <OutputControls wrap={wordWrap} expanded={outputExpanded} onWrap={toggleWrap} onExpand={toggleOutput} />
             </div>
           </div>
           <div className="editor-body">
-            <CodeView code={output} format={outputFormat} loading={loading} />
+            <CodeView code={output} format={outputFormat} loading={loading} wrap={wordWrap} />
           </div>
           <div className="editor-footer">
             <span className="flex items-center gap-2 text-[11px] text-muted-foreground">
@@ -721,7 +745,7 @@ function Workspace() {
           </ResizablePanelGroup>
         </main>
       ) : (
-        <main className="workspace">
+        <main className={`workspace ${outputExpanded ? "output-expanded" : ""}`}>
         <section
           className={`pane input-pane ${dragging ? "drag-active" : ""}`}
           aria-label="Input"
@@ -902,10 +926,11 @@ function Workspace() {
               >
                 <Download size={15} />
               </Button>
+              <OutputControls wrap={wordWrap} expanded={outputExpanded} onWrap={toggleWrap} onExpand={toggleOutput} />
             </div>
           </div>
           <div className="editor-body">
-            <CodeView code={output} format={outputFormat} loading={loading} />
+            <CodeView code={output} format={outputFormat} loading={loading} wrap={wordWrap} />
           </div>
           <div className="editor-footer">
             <span className="flex items-center gap-2 text-[11px] text-muted-foreground">

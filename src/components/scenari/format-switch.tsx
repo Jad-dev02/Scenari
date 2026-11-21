@@ -19,19 +19,36 @@ export function FormatSwitch({
   onChange: (format: TargetFormat) => void;
 }) {
   const container = useRef<HTMLDivElement>(null);
+  const measurement = useRef<HTMLDivElement>(null);
   const [compact, setCompact] = useState(true);
   useEffect(() => {
     const pane = container.current?.closest(".input-pane");
     if (!pane) return;
-    const update = () => setCompact(pane.getBoundingClientRect().width < 520);
+    const header = pane.querySelector(".pane-header");
+    const label = header?.querySelector(".pane-label");
+    const update = () => {
+      if (!(header instanceof HTMLElement) || !measurement.current) return;
+      const style = getComputedStyle(header);
+      const needed = measurement.current.getBoundingClientRect().width + (label?.getBoundingClientRect().width ?? 0)
+        + parseFloat(style.paddingLeft) + parseFloat(style.paddingRight) + parseFloat(style.columnGap) + 16;
+      setCompact(pane.getBoundingClientRect().width < needed);
+    };
     update();
     const observer = new ResizeObserver(update);
     observer.observe(pane);
+    if (measurement.current) observer.observe(measurement.current);
     return () => observer.disconnect();
-  }, []);
+  }, [format]);
   const extra = (MORE_FORMATS as readonly TargetFormat[]).includes(format) ? FORMAT_INFO[format] : null;
   return (
     <div ref={container} className={`format-switch ${compact ? "format-switch-compact" : ""}`} role="group" aria-label="Target format">
+      <div ref={measurement} className="format-switch format-measurement" aria-hidden="true" inert>
+        {PRIMARY_FORMATS.map((value) => <Button variant="ghost" key={value} tabIndex={-1}>
+          <span className="format-dot" />{FORMAT_INFO[value].label}
+          {FORMAT_INFO[value].sub && <span>{FORMAT_INFO[value].sub}</span>}
+        </Button>)}
+        <Button variant="ghost" tabIndex={-1}>{extra ? <><span className="format-dot" />{extra.label}<span>{extra.sub}</span></> : "More"}<ChevronDown size={12} /></Button>
+      </div>
       {!compact && PRIMARY_FORMATS.map((value) => (
         <Button
           key={value}
