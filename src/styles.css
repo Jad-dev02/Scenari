@@ -997,3 +997,10 @@ button {
   height: 24px; padding: 0 10px; border: 1px solid var(--border); border-radius: 5px; font-size: 11px; color: var(--foreground);
 }
 .page-context-actions button:hover:not(:disabled) { border-color: color-mix(in oklch, var(--accent-indigo) 45%, var(--border)); }
+
+.plan-badge-team-account {
+  --plan-dot: linear-gradient(135deg, var(--accent-emerald), var(--accent-violet));
+  color: color-mix(in oklch, var(--accent-emerald) 62%, var(--foreground));
+  background: color-mix(in oklch, var(--accent-emerald) 9%, transparent);
+  border-color: color-mix(in oklch, var(--accent-violet) 40%, transparent);
+}

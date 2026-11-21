@@ -99,6 +99,17 @@ export function AuthDialog({
               <span className="text-muted-foreground">{pro ? `${planName} plan` : "Free plan"}</span>
               <span>{pro ? "Unlimited" : `${used} / 5 this month`}</span>
             </div>
+            {planName === "Team" && pro && (
+              <div className="-mt-2 flex flex-col gap-2 text-xs">
+                <div className="flex items-center gap-2">
+                  <span className="plan-badge plan-badge-team-account">Team</span>
+                  <span>Team plan — Up to 10 seats &amp; commercial license</span>
+                </div>
+                <p className="text-muted-foreground">
+                  Need additional team seats activated? Contact support with your team&apos;s email addresses.
+                </p>
+              </div>
+            )}
             {pro && (
               <Button
                 type="button"

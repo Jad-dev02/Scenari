@@ -321,8 +321,15 @@ function Workspace() {
         toast.error(invalid);
         return;
       }
+      const rows = (text.match(/^Test case \d+$/gm) ?? []).length;
+      if (rows > 1 && account.data?.plan !== "team") {
+        setUpgradeNote("Batch CSV conversion of multiple stories is available on the Team plan");
+        setUpgradeOpen(true);
+        return;
+      }
       setInput(text);
       setFilename(file.name);
+      if (rows > 1) toast(`${rows} stories loaded — Convert builds the full suite in one file.`);
       setLastConverted(false);
       editor.current?.focus();
     } catch (error) {
