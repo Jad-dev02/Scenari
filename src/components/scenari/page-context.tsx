@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Info } from "lucide-react";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 export const CONTEXT_LIMIT = 4000;
 
@@ -25,6 +26,27 @@ export function PageContext({
       <button type="button" className="page-context-bar" aria-expanded={open} onClick={() => setOpen(!open)}>
         <ChevronRight size={12} className="page-context-chevron" />
         <span>Page Context (URL &amp; HTML)</span>
+        <TooltipProvider delayDuration={250}>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <span
+                role="button"
+                tabIndex={0}
+                className="page-context-info"
+                aria-label="About page context"
+                onClick={(event) => event.stopPropagation()}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") event.stopPropagation();
+                }}
+              >
+                <Info size={12} />
+              </span>
+            </TooltipTrigger>
+            <TooltipContent className="max-w-[280px] text-xs leading-relaxed">
+              Ground generated tests in your real app. Paste your target URL and HTML/DOM snippet so Scenari outputs exact selectors instead of guessed placeholders.
+            </TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
         {attached && <span className="page-context-dot" aria-label="Context attached" />}
         {!pro && <span className="page-context-pro">Pro</span>}
         {attached && (

@@ -1129,6 +1129,12 @@ button {
   width: 6px; height: 6px; border-radius: 50%; background: var(--accent-emerald);
   box-shadow: 0 0 6px color-mix(in oklch, var(--accent-emerald) 60%, transparent);
 }
+.page-context-info {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 16px; height: 16px; border-radius: 50%; cursor: help; flex-shrink: 0;
+  color: var(--muted-foreground); transition: color 150ms;
+}
+.page-context-info:hover, .page-context-info:focus-visible { color: var(--accent-indigo); }
 .page-context-pro {
   height: 17px; padding: 0 7px; border-radius: 100px; font-size: 10px; line-height: 15px;
   color: color-mix(in oklch, var(--accent-indigo) 75%, var(--foreground));
