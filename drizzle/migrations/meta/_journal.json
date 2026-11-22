@@ -50,6 +50,20 @@
       "when": 1795276234774,
       "tag": "0006_allow_guest_burst_checks_without_user_id",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1795356561834,
+      "tag": "0007_secure_feedback",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1795356639694,
+      "tag": "0008_feedback_optional_identity",
+      "breakpoints": true
     }
   ]
 }

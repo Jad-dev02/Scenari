@@ -70,6 +70,39 @@ export type Database = {
           },
         ]
       }
+      feedback: {
+        Row: {
+          category: string
+          created_at: string
+          id: string
+          ip_hash: string
+          message: string
+          output_format: string
+          user_email: string | null
+          user_id: string | null
+        }
+        Insert: {
+          category: string
+          created_at?: string
+          id?: string
+          ip_hash: string
+          message: string
+          output_format: string
+          user_email?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          id?: string
+          ip_hash?: string
+          message?: string
+          output_format?: string
+          user_email?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       guest_trials: {
         Row: {
           conversions_used: number
@@ -146,6 +179,17 @@ export type Database = {
       }
       reserve_guest_conversion: {
         Args: { p_fingerprint: string; p_format: string; p_input: string }
+        Returns: string
+      }
+      submit_feedback: {
+        Args: {
+          p_category?: string
+          p_ip_hash?: string
+          p_message?: string
+          p_output_format?: string
+          p_user_email?: string
+          p_user_id?: string
+        }
         Returns: string
       }
     }

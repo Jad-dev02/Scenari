@@ -14,6 +14,7 @@ import {
   FileCode2,
   FileText,
   Loader2,
+  MessageSquare,
   Moon,
   Plus,
   ShieldAlert,
@@ -26,6 +27,7 @@ import { Button } from "@/components/ui/button";
 import { Toaster } from "@/components/ui/sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { AuthDialog } from "@/components/scenari/auth-dialog";
+import { FeedbackDialog } from "@/components/scenari/feedback-dialog";
 import { UpgradeDialog } from "@/components/scenari/upgrade-dialog";
 import { FormatSwitch } from "@/components/scenari/format-switch";
 import { PageContext } from "@/components/scenari/page-context";
@@ -141,6 +143,7 @@ function Workspace() {
   const [loading, setLoading] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [authOpen, setAuthOpen] = useState(false);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [upgradeOpen, setUpgradeOpen] = useState(false);
   const [guestHistory, setGuestHistory] = useState<Conversion[]>([]);
   const [guestUsed, setGuestUsed] = useState(0);
@@ -415,7 +418,7 @@ function Workspace() {
     <div
       className="app-shell"
       onKeyDown={(event) => {
-        if ((event.metaKey || event.ctrlKey) && event.key === "Enter" && !authOpen) {
+        if ((event.metaKey || event.ctrlKey) && event.key === "Enter" && !authOpen && !feedbackOpen) {
           event.preventDefault();
           void convert();
         }
@@ -961,10 +964,15 @@ function Workspace() {
         </main>
       )}
       <footer className="workspace-footer">
-        <span className="flex items-center gap-2">
-          <span className="status-dot" />
-          {loading ? "Converting" : "Ready"}
-        </span>
+        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+          <span className="flex items-center gap-2">
+            <span className="status-dot" />
+            {loading ? "Converting" : "Ready"}
+          </span>
+          <Button variant="ghost" size="sm" className="h-6 gap-1.5 px-1 text-[11px] text-muted-foreground" onClick={() => setFeedbackOpen(true)}>
+            <MessageSquare className="size-3" /> Send Feedback
+          </Button>
+        </div>
         {isPro ? (
           <span className="quota-pill" data-state="unlimited">
             <span className="quota-dot" />
@@ -1032,7 +1040,9 @@ function Workspace() {
         used={used}
         pro={isPro}
         planName={account.data?.plan === "team" ? "Team" : "Pro"}
+        onFeedback={() => { setAuthOpen(false); setFeedbackOpen(true); }}
       />
+      <FeedbackDialog open={feedbackOpen} onOpenChange={setFeedbackOpen} format={format} email={user?.email ?? null} />
       <UpgradeDialog
         open={upgradeOpen}
         onOpenChange={(open) => {

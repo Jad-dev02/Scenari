@@ -1,7 +1,7 @@
 import { openExternal } from "@/lib/open-external";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Loader2, LogOut } from "lucide-react";
+import { Loader2, LogOut, MessageSquare } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
@@ -17,6 +17,7 @@ export function AuthDialog({
   used,
   pro = false,
   planName = "Pro",
+  onFeedback,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -24,6 +25,7 @@ export function AuthDialog({
   used: number;
   pro?: boolean;
   planName?: string;
+  onFeedback: () => void;
 }) {
   const [mode, setMode] = useState<"signin" | "signup" | "forgot">("signin");
   const [email, setEmail] = useState("");
@@ -121,6 +123,9 @@ export function AuthDialog({
                 Manage Subscription
               </Button>
             )}
+            <Button variant="ghost" className="justify-start text-xs text-muted-foreground" onClick={onFeedback}>
+              <MessageSquare /> Send Feedback
+            </Button>
             <Button
               variant="outline"
               onClick={async () => {

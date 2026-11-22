@@ -33,6 +33,8 @@ use the editor.
 
 ## Scenari architecture
 
+- Feedback uses a public server function with optional verified bearer identity and trusted edge IP hashing; service-only PostgreSQL submission locks both identity scopes atomically before inserting, so clients cannot forge metadata, read messages, or race the rolling quota.
+
 - Keep the working canvas at `/`; account and history are overlays so conversion context is preserved.
 - Run AI through TanStack server functions returning a ReadableStream of typed events from a server-only generation module, not Edge Functions; streaming shows code instantly and keeps one deployment with protected gateway credentials.
 - Reserve quota atomically in PostgreSQL through service-only functions after JWT, payload, entitlement and rolling user/IP burst checks; clients cannot invoke reservation RPCs or edit plans/usage because that bypasses server safeguards.

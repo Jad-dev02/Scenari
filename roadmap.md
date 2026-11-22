@@ -1,5 +1,9 @@
 # Scenari
 
+- [x] Add themed feedback dialog in workspace and account.
+- [x] Store feedback privately with validated inputs and atomic 3-per-24-hour user/IP limits.
+- [x] Verify feedback submission, limits, and denied client access.
+
 - [x] Strengthen workspace dividers and add a visible drag grip.
 - [x] Add remembered code wrapping and full-width Output expansion.
 - [x] Collapse the format bar based on actual fit and verify narrow layouts.
