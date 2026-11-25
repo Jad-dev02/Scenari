@@ -361,22 +361,23 @@ button {
   container-type: inline-size;
   border-right: 1px solid var(--structural-border);
 }
-.input-pane .pane-header {
+.output-pane { container-type: inline-size; }
+.output-pane .pane-header {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr) auto;
 }
-.input-pane .pane-label {
+.output-pane .pane-label {
   min-width: 0;
 }
-.input-pane .format-switch {
+.output-pane .format-switch {
   min-width: 0;
-  justify-self: end;
+  justify-self: start;
   max-width: 100%;
 }
-.input-pane .format-switch-compact {
+.output-pane .format-switch-compact {
   overflow: hidden;
 }
-.input-pane .format-switch-compact button {
+.output-pane .format-switch-compact button {
   min-width: 0;
   max-width: 100%;
   font-size: 11px;
@@ -415,7 +416,7 @@ button {
   gap: 2px;
   background: var(--background);
 }
-.input-pane .format-measurement {
+.output-pane .format-measurement {
   position: fixed;
   left: -10000px;
   top: 0;

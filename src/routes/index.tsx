@@ -548,7 +548,6 @@ function Workspace() {
               <FileText size={14} />
               Input
             </span>
-            <FormatSwitch format={format} disabled={loading} onChange={setFormat} />
           </div>
           <div className="editor-body">
             <div className="line-gutter" aria-hidden="true">
@@ -683,12 +682,13 @@ function Workspace() {
               onDoubleClick={() => splitRef.current?.setLayout({ input: 50, output: 50 })}
             />
             <ResizablePanel id="output" defaultSize="50%" minSize="25%">
-        <section className="pane" aria-label="Output">
+        <section className="pane output-pane" aria-label="Output">
           <div className="pane-header">
             <span className="pane-label">
               <FileCode2 size={14} />
               {output ? filenameFor(outputFormat) : "Output"}
             </span>
+            <FormatSwitch format={format} disabled={loading} onChange={setFormat} />
             <div className="flex items-center gap-1">
               <Button
                 variant="ghost"
@@ -772,7 +772,6 @@ function Workspace() {
               <FileText size={14} />
               Input
             </span>
-            <FormatSwitch format={format} disabled={loading} onChange={setFormat} />
           </div>
           <div className="editor-body">
             <div className="line-gutter" aria-hidden="true">
@@ -900,12 +899,13 @@ function Workspace() {
             </Button>
           </div>
         </section>
-        <section className="pane" aria-label="Output">
+        <section className="pane output-pane" aria-label="Output">
           <div className="pane-header">
             <span className="pane-label">
               <FileCode2 size={14} />
               {output ? filenameFor(outputFormat) : "Output"}
             </span>
+            <FormatSwitch format={format} disabled={loading} onChange={setFormat} />
             <div className="flex items-center gap-1">
               <Button
                 variant="ghost"

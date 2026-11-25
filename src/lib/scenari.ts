@@ -3,14 +3,14 @@ import Papa from "papaparse";
 export const TARGET_FORMATS = [
   "playwright",
   "playwright_ts",
-  "cypress",
-  "gherkin",
   "playwright_csharp",
   "playwright_java",
+  "cypress",
   "selenium_java",
+  "gherkin",
 ] as const;
-export const PRIMARY_FORMATS = ["playwright", "playwright_ts", "cypress", "gherkin"] as const;
-export const MORE_FORMATS = ["playwright_csharp", "playwright_java", "selenium_java"] as const;
+export const PRIMARY_FORMATS = ["playwright", "playwright_ts", "playwright_csharp", "playwright_java"] as const;
+export const MORE_FORMATS = ["cypress", "selenium_java", "gherkin"] as const;
 export type TargetFormat = (typeof TARGET_FORMATS)[number];
 export function isTargetFormat(value: unknown): value is TargetFormat {
   return typeof value === "string" && (TARGET_FORMATS as readonly string[]).includes(value);

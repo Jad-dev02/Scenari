@@ -5,6 +5,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { FORMAT_INFO, MORE_FORMATS, PRIMARY_FORMATS, TARGET_FORMATS, type TargetFormat } from "@/lib/scenari";
@@ -22,15 +23,17 @@ export function FormatSwitch({
   const measurement = useRef<HTMLDivElement>(null);
   const [compact, setCompact] = useState(true);
   useEffect(() => {
-    const pane = container.current?.closest(".input-pane");
+    const pane = container.current?.closest(".output-pane");
     if (!pane) return;
     const header = pane.querySelector(".pane-header");
     const label = header?.querySelector(".pane-label");
+    const actions = header?.querySelector(":scope > .flex");
     const update = () => {
       if (!(header instanceof HTMLElement) || !measurement.current) return;
       const style = getComputedStyle(header);
       const needed = measurement.current.getBoundingClientRect().width + (label?.getBoundingClientRect().width ?? 0)
-        + parseFloat(style.paddingLeft) + parseFloat(style.paddingRight) + parseFloat(style.columnGap) + 16;
+        + (actions?.getBoundingClientRect().width ?? 0)
+        + parseFloat(style.paddingLeft) + parseFloat(style.paddingRight) + parseFloat(style.columnGap) * 2 + 16;
       setCompact(pane.getBoundingClientRect().width < needed);
     };
     update();
@@ -90,7 +93,8 @@ export function FormatSwitch({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="min-w-44">
-          {(compact ? TARGET_FORMATS : MORE_FORMATS).map((value) => (
+          {(compact ? TARGET_FORMATS : MORE_FORMATS).map((value, index) => [
+            compact && index === PRIMARY_FORMATS.length && <DropdownMenuSeparator key="divider" />,
             <DropdownMenuItem
               key={value}
               className="format-switch-item gap-2 text-xs"
@@ -101,8 +105,8 @@ export function FormatSwitch({
               </span>
               {FORMAT_INFO[value].label} <span className="text-muted-foreground">{FORMAT_INFO[value].sub}</span>
               {format === value && <Check size={13} className="ml-auto shrink-0 text-foreground" aria-label="Selected" />}
-            </DropdownMenuItem>
-          ))}
+            </DropdownMenuItem>,
+          ])}
         </DropdownMenuContent>
       </DropdownMenu>
     </div>
