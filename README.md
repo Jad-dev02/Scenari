@@ -10,7 +10,7 @@
 
 Scenari is a web application built for QA engineers, SDETs, and developers to convert plain-text user stories and acceptance criteria into clean, production-ready automated test suites—grounded in real DOM context when provided, with optional edge-case generation and batch CSV processing.
 
-## Key Features
+## Key Features.
 
 - **7 Target Frameworks & Languages:**
   - **Playwright:** Python (`pytest`), TypeScript, C# (`NUnit`), and Java (`JUnit 5`)
