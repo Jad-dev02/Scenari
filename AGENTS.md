@@ -48,3 +48,4 @@ use the editor.
 - Billing uses the user's own Stripe account: checkout/portal are authenticated server functions and `/api/public/stripe-webhook` (signature-verified) is the only writer of `plan_tier` (free | pro | team, tier read from Checkout metadata); every non-free tier is unlimited; why: plan changes must come from Stripe, never the client.
 - Accept only live, signed, paid subscription Checkout events with matching owner metadata and explicit paid tiers; return 500 for failed entitlement writes so Stripe retries instead of silently losing updates.
 - Keep privileged billing helpers in server-only modules and owner reads on the authenticated client; why: exported server-function modules also enter the browser graph.
+- Billing return URLs accept only exact project-owned origins or server-configured custom domains, falling back to the published app; why: other sites on the same hosting suffix are not trusted.
