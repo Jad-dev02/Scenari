@@ -6,14 +6,14 @@ import { useServerFn } from "@tanstack/react-start";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { createCheckout } from "@/lib/billing.functions";
-import type { PaidPlan } from "@/lib/plans";
+import { MONTHLY_PLAN_CENTS, type PaidPlan } from "@/lib/plans";
 
 const PLANS: { id: PaidPlan; name: string; price: string; capability: string }[] = [
-  { id: "pro", name: "Pro", price: "$19", capability: "Unlimited conversions + saved conversion history" },
+  { id: "pro", name: "Pro", price: `$${MONTHLY_PLAN_CENTS.pro / 100}`, capability: "Unlimited conversions + saved conversion history" },
   {
     id: "team",
     name: "Team",
-    price: "$79",
+    price: `$${MONTHLY_PLAN_CENTS.team / 100}`,
     capability: "Everything in Pro + batch multi-row CSV export & commercial license for up to 10 team members",
   },
 ];

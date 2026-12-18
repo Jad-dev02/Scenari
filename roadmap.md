@@ -1,5 +1,9 @@
 # Scenari
 
+- [x] Update displayed Pro and Team prices to $9/month and $32/month and prevent checkout at outdated prices.
+- [x] Wire the supplied Pro and Team monthly Stripe Price IDs.
+- [x] Verify both upgrade buttons reach live Stripe Checkout with validated $9/month and $32/month prices using a temporary test account.
+
 - [x] Add themed feedback dialog in workspace and account.
 - [x] Store feedback privately with validated inputs and atomic 3-per-24-hour user/IP limits.
 - [x] Verify feedback submission, limits, and denied client access.

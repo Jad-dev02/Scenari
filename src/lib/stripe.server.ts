@@ -1,9 +1,19 @@
 import Stripe from "stripe";
+import { matchesMonthlyPlanPrice, type PaidPlan } from "@/lib/plans";
 
 export const PRICE_IDS = {
-  pro: "price_1Udv1jCEX7Q6EhblYMxcdFFM",
-  team: "price_1UdveZCEX7Q6Ehbl0rwI81jS",
+  pro: "price_1Uo1wCCEX7Q6Ehbl4ENs4fYc",
+  team: "price_1Uo1x6CEX7Q6Ehbl6LL6TNtd",
 } as const;
+
+/** Verify the price in the configured Stripe account/mode before charging. */
+export async function getCheckoutPrice(plan: PaidPlan) {
+  const price = await getStripe().prices.retrieve(PRICE_IDS[plan]);
+  if (!matchesMonthlyPlanPrice(plan, price)) {
+    throw new Error("Subscription pricing is not configured yet.");
+  }
+  return price.id;
+}
 
 export function getStripe() {
   const key = process.env["STRIPE_SECRET_KEY"];

@@ -16,9 +16,10 @@ export const createCheckout = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(checkoutInput)
   .handler(async ({ context, data }) => {
-    const { getStripe, PRICE_IDS, createStripeCustomer } = await import("@/lib/stripe.server");
+    const { getStripe, getCheckoutPrice, createStripeCustomer } = await import("@/lib/stripe.server");
     const email = typeof context.claims["email"] === "string" ? context.claims["email"] : undefined;
     try {
+      const price = await getCheckoutPrice(data.plan);
       const profile = await context.supabase.from("profiles").select("stripe_customer_id").eq("id", context.userId).single();
       if (profile.error) throw new Error("Billing account could not be loaded.");
       const customer = profile.data.stripe_customer_id ?? await createStripeCustomer(context.userId, email);
@@ -27,7 +28,7 @@ export const createCheckout = createServerFn({ method: "POST" })
         mode: "subscription",
         customer,
         client_reference_id: context.userId,
-        line_items: [{ price: PRICE_IDS[data.plan], quantity: 1 }],
+        line_items: [{ price, quantity: 1 }],
         metadata: { plan_tier: data.plan, user_id: context.userId },
         subscription_data: { metadata: { user_id: context.userId, plan_tier: data.plan } },
         success_url: `${base}/?checkout=success`,
