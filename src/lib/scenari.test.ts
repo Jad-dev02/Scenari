@@ -8,10 +8,10 @@ import {
 } from "./scenari";
 
 describe("Scenari conversion rules", () => {
-  it("allows three guest conversions and blocks the fourth", () => {
-    expect(remainingConversions(0, false)).toBe(3);
-    expect(remainingConversions(2, false)).toBe(1);
-    expect(remainingConversions(3, false)).toBe(0);
+  it("allows five guest conversions and blocks the sixth", () => {
+    expect(remainingConversions(0, false)).toBe(5);
+    expect(remainingConversions(4, false)).toBe(1);
+    expect(remainingConversions(5, false)).toBe(0);
   });
   it("allows five free account conversions per month", () => {
     expect(remainingConversions(0, true)).toBe(5);

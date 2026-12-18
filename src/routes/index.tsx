@@ -40,6 +40,8 @@ import { convertAuthenticated, convertGuest, getAccountData, warmConversion } fr
 import { loadOutputCache, saveOutputCache } from "@/lib/output-cache";
 import {
   EXAMPLE_INPUT,
+  FREE_MONTHLY_LIMIT,
+  GUEST_LIMIT,
   MAX_INPUT_LENGTH,
   filenameFor,
   FORMAT_INFO,
@@ -299,7 +301,7 @@ function Workspace() {
         else {
           if (streamed) setOutput("");
           if (event.limit === "guest") {
-            setGuestUsed(3);
+            setGuestUsed(GUEST_LIMIT);
             setAuthOpen(true);
           } else if (event.limit === "monthly") setUpgradeOpen(true);
           else if (event.limit === "team") {
@@ -980,7 +982,7 @@ function Workspace() {
           </span>
         ) : (
           (() => {
-            const total = user ? 5 : 3;
+            const total = user ? FREE_MONTHLY_LIMIT : GUEST_LIMIT;
             const state = remaining <= 0 ? "empty" : remaining === 1 ? "low" : "ok";
             const body = (
               <>

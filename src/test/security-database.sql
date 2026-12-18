@@ -9,6 +9,7 @@ DECLARE
  test_user uuid := gen_random_uuid();
  ip_one text := md5(gen_random_uuid()::text) || md5(gen_random_uuid()::text);
  ip_two text := md5(gen_random_uuid()::text) || md5(gen_random_uuid()::text);
+ guest_fingerprint text := md5(gen_random_uuid()::text) || md5(gen_random_uuid()::text);
 BEGIN
  FOREACH t IN ARRAY ARRAY['profiles','conversions','guest_trials','conversion_request_windows'] LOOP
   IF NOT (SELECT relrowsecurity FROM pg_class WHERE oid = ('public.' || t)::regclass) THEN RAISE EXCEPTION 'RLS disabled: %', t; END IF;
@@ -43,6 +44,18 @@ BEGIN
  UPDATE public.conversion_request_windows SET requests = ARRAY[clock_timestamp() - interval '61 seconds'] WHERE scope IN ('ip:' || ip_one,'user:' || test_user::text);
  PERFORM public.check_conversion_burst(test_user,ip_one);
  IF EXISTS (SELECT 1 FROM public.conversion_request_windows WHERE scope IN ('ip:' || ip_one,'user:' || test_user::text) AND cardinality(requests) <> 1) THEN RAISE EXCEPTION 'Rolling minute did not expire'; END IF;
+
+ -- Five guest reservations succeed; the sixth is rejected without changing usage.
+ FOR i IN 1..5 LOOP PERFORM public.reserve_guest_conversion(guest_fingerprint,'Guest quota test','gherkin'); END LOOP;
+ blocked := false;
+ BEGIN
+  PERFORM public.reserve_guest_conversion(guest_fingerprint,'Guest quota test','gherkin');
+ EXCEPTION WHEN OTHERS THEN
+  IF SQLERRM <> 'GUEST_LIMIT' THEN RAISE; END IF;
+  blocked := true;
+ END;
+ IF NOT blocked THEN RAISE EXCEPTION 'Sixth guest conversion was not blocked'; END IF;
+ IF (SELECT conversions_used FROM public.guest_trials WHERE fingerprint = guest_fingerprint) <> 5 THEN RAISE EXCEPTION 'Guest quota did not retain exactly five uses'; END IF;
 END;
 $test$;
 ROLLBACK;

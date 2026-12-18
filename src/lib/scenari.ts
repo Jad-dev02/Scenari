@@ -36,7 +36,7 @@ export const FORMAT_INFO: Record<
   gherkin: { label: "Gherkin", short: "Gherkin · .feature", filename: "scenarios.feature", language: "gherkin", prompt: "Gherkin", accent: "amber" },
 };
 export const MAX_INPUT_LENGTH = 12_000;
-export const GUEST_LIMIT = 3;
+export const GUEST_LIMIT = 5;
 export const FREE_MONTHLY_LIMIT = 5;
 
 export function validateInput(input: string): string | null {

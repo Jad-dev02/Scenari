@@ -20,6 +20,7 @@ export type Database = {
           scope: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           requests?: string[]
           scope: string
@@ -42,6 +43,7 @@ export type Database = {
           target_format: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -81,6 +83,7 @@ export type Database = {
           user_email: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           category: string
           created_at?: string
@@ -109,6 +112,7 @@ export type Database = {
           created_at: string
           fingerprint: string
         }
+        ComputedFields: never
         Insert: {
           conversions_used?: number
           created_at?: string
@@ -131,6 +135,7 @@ export type Database = {
           stripe_customer_id: string | null
           usage_month: string
         }
+        ComputedFields: never
         Insert: {
           conversions_used?: number
           created_at?: string
